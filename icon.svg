@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Muse fountain pen nib">
+  <rect width="64" height="64" rx="14" fill="#292824"/>
+  <path d="M23 9h18c5 15 1 30-9 47C22 39 18 24 23 9z" fill="#B69A60"/>
+  <circle cx="32" cy="27" r="3.2" fill="#292824"/>
+  <path d="M32 30v22" stroke="#292824" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M25 9h14" stroke="#F7F5EF" stroke-width="2" stroke-linecap="round"/>
+</svg>
