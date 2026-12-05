@@ -1,0 +1,176 @@
+@font-face {
+  font-family: "Muse Serif";
+  src: url("../fonts/CrimsonText-Regular.woff") format("woff");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Muse Serif";
+  src: url("../fonts/CrimsonText-Italic.woff") format("woff");
+  font-weight: 400 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Muse Serif";
+  src: url("../fonts/CrimsonText-SemiBold.woff") format("woff");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --ivory: #F7F5EF;
+  --cream: #E8E2D5;
+  --gold: #B69A60;
+  --taupe: #8D8068;
+  --gray: #DADADA;
+  --slate: #6B6B6B;
+  --charcoal: #292824;
+  --white: #FFFFFF;
+
+  /* Accent addendum */
+  --vermilion: #B8321F;
+  --moss: #5C7048;
+  --indigo: #46597A;
+  --plum: #8A4F6B;
+  --chartreuse: #9AA33A;
+
+  /* Roles */
+  --surface: var(--cream);
+  --paper: var(--ivory);
+  --paper-warm: #F6F0E2;
+  --ink: var(--charcoal);
+  --ink-soft: #57534A;
+  /* 5.9:1 on cream, 7:1 on ivory */
+  --danger: #8A2F2F;
+  --ok: #2F5D3A;
+  --line: var(--gray);
+  --line-page: rgba(141, 128, 104, 0.38);
+  --line-strong: var(--slate);
+
+  /* Neumorphism */
+  --neu-hi: rgba(255, 255, 255, 0.92);
+  --neu-lo: rgba(141, 128, 104, 0.46);
+  /* Taupe */
+  --raise-1: 3px 3px 7px var(--neu-lo), -3px -3px 7px var(--neu-hi);
+  --raise-2: 6px 6px 14px var(--neu-lo), -6px -6px 14px var(--neu-hi);
+  --raise-3: 12px 12px 26px var(--neu-lo), -10px -10px 22px var(--neu-hi);
+  --inset-1: inset 2px 2px 5px var(--neu-lo), inset -2px -2px 5px var(--neu-hi);
+  --inset-2: inset 4px 4px 10px var(--neu-lo), inset -4px -4px 10px var(--neu-hi);
+  --paper-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 10px 14px 28px rgba(110, 94, 62, 0.26), -6px -6px 16px rgba(255, 255, 255, 0.55);
+
+  --r-s: 12px;
+  --r-m: 18px;
+  --r-l: 24px;
+
+  --header-h: 84px;
+  --gutter: clamp(16px, 4vw, 48px);
+
+  --tab-h: 44px;
+  --peek: 12px;
+  --sheet-foot: calc(var(--tab-h) + var(--peek));
+
+  --stack-gap: clamp(44px, 4.4vw, 62px);
+  --pill-col: clamp(104px, 11vw, 150px);
+
+  --face-tilt: -3.5deg;
+  --mid-tilt: -7.5deg;
+  --back-tilt: -11.5deg;
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .14 0 0 0 0 .1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+[data-theme="wisdom"],
+[data-tone="wisdom"] {
+  --accent: #B69A60;
+  --accent-rgb: 182 154 96;
+  --accent-strong: #8A6B1F;
+  --accent-ink: #6B5416;
+  --wash: #DED4BE;
+  --faint: #F0ECE1;
+  --disc: #D6C8AB;
+  --layer-mid: #D0C3A8;
+  --layer-back: #9D8A65;
+  --dim-mid: #696151;
+  --dim-back: #534D40;
+}
+
+[data-theme="faith"],
+[data-tone="faith"] {
+  --accent: #B8321F;
+  --accent-rgb: 184 50 31;
+  --accent-strong: #B8321F;
+  --accent-ink: #9A2916;
+  --wash: #DEBFB1;
+  --faint: #F1E2DA;
+  --disc: #D7A393;
+  --layer-mid: #D0AE9B;
+  --layer-back: #9D624C;
+  --dim-mid: #695147;
+  --dim-back: #544139;
+}
+
+[data-theme="morality"],
+[data-tone="morality"] {
+  --accent: #5C7048;
+  --accent-rgb: 92 112 72;
+  --accent-strong: #5C7048;
+  --accent-ink: #42532F;
+  --wash: #CCCBB9;
+  --faint: #E8E8DE;
+  --disc: #B6B9A2;
+  --layer-mid: #BEBAA3;
+  --layer-back: #7A7A5C;
+  --dim-mid: #5B5B4D;
+  --dim-back: #49483D;
+}
+
+[data-theme="knowledge"],
+[data-tone="knowledge"] {
+  --accent: #46597A;
+  --accent-rgb: 70 89 122;
+  --accent-strong: #46597A;
+  --accent-ink: #364A6B;
+  --wash: #C8C7C3;
+  --faint: #E5E5E3;
+  --disc: #AEB1B4;
+  --layer-mid: #B9B6AD;
+  --layer-back: #72716F;
+  --dim-mid: #585755;
+  --dim-back: #464643;
+}
+
+[data-theme="human-nature"],
+[data-tone="human-nature"] {
+  --accent: #8A4F6B;
+  --accent-rgb: 138 79 107;
+  --accent-strong: #8A4F6B;
+  --accent-ink: #703F58;
+  --wash: #D5C5C0;
+  --faint: #ECE4E2;
+  --disc: #C6ADAF;
+  --layer-mid: #C7B4AA;
+  --layer-back: #8C6D69;
+  --dim-mid: #625652;
+  --dim-back: #4E4442;
+}
+
+[data-theme="meaning"],
+[data-tone="meaning"] {
+  --accent: #9AA33A;
+  --accent-rgb: 154 163 58;
+  --accent-strong: #6E7620;
+  --accent-ink: #586012;
+  --wash: #D8D5B6;
+  --faint: #EEEDDD;
+  --disc: #CCCB9D;
+  --layer-mid: #CAC5A0;
+  --layer-back: #928D57;
+  --dim-mid: #64624B;
+  --dim-back: #504F3C;
+}

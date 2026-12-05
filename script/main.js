@@ -1,0 +1,16 @@
+const state = {
+  initialized: false,
+  view: 'read',
+  pairingIndex: 0,
+  collection: 'bible',
+  mode: null,
+  busy: false,
+  passage: null,
+  quote: null,
+  searchResults: [],
+  editingReflectionId: null,
+  confirmingReflectionId: null,
+  afterRoute: null,
+  status: { running: false, results: new Map() },
+  tokens: { scripture: 0, quote: 0, chapter: 0, author: 0, search: 0, status: 0, connections: 0 },
+};
