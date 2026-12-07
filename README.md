@@ -6,4 +6,7 @@ Muse is a web application concept for exploring scriptural teachings and philoso
 Hello!
 
 Nov. 12, 2026
-I finalized the wireframe of the website (refer ti PDF). Took time making svgs for logo and background. These will be updated soon.
+I finalized the wireframe of the website (refer t0 PDF). Took time making svgs for logo and background. These will be updated soon.
+
+Dec. 7, 2026
+Added the rest. Fixing the performance on mobile, organizing for better readability.
