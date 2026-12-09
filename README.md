@@ -10,3 +10,6 @@ I finalized the wireframe of the website (refer t0 PDF). Took time making svgs f
 
 Dec. 7, 2026
 Added the rest. Fixing the performance on mobile, organizing for better readability.
+
+Dec. 9, 2026
+Finishing up for submission.
