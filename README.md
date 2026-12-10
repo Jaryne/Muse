@@ -13,3 +13,7 @@ Added the rest. Fixing the performance on mobile, organizing for better readabil
 
 Dec. 9, 2026
 Finishing up for submission.
+
+Dec. 10, 2026
+Still fixing.
+Fixed color contrast.
