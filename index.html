@@ -27,6 +27,8 @@
 
   <!-- stylesheet -->
   <link rel="stylesheet" href="style/styles.css">
+  <!-- The first passage (James 1) starts downloading now, so the page does not wait for the scripts before asking for it -- fixing mobile performance-->
+  <link rel="preload" href="https://api.getbible.net/v3/kjv/59/1.json" as="fetch" crossorigin>
   <link rel="modulepreload" href="script/main.js">
   <link rel="modulepreload" href="script/api.js">
   <link rel="modulepreload" href="script/authors.js">
