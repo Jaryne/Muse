@@ -4,23 +4,23 @@
 // Surprise me, search, saving, reflections and the pop-up windows.
 // ui.js draws the page. The data comes from the other files.
 
-import { loadAuthorProfile } from './authors.js';
-import { hasDossierContent } from './dossier.js';
-import { PAIRINGS, THEMES, getTheme } from './data/pairings.js';
-import { getConnections, getQuoteForPairing } from './philosophy.js';
-import { searchAll } from './search.js';
-import { findPairing, getChapter, getPassage, getThemePairings } from './scripture.js';
-import { CHECKS, formatReport, runChecks } from './status.js';
-import * as storage from './storage.js';
-import * as ui from './ui.js';
-import { randomItem } from './util.js';
+import { loadAuthorProfile } from "./authors.js";
+import { hasDossierContent } from "./dossier.js";
+import { PAIRINGS, THEMES, getTheme } from "./data/pairings.js";
+import { getConnections, getQuoteForPairing } from "./philosophy.js";
+import { searchAll } from "./search.js";
+import { findPairing, getChapter, getPassage, getThemePairings } from "./scripture.js";
+import { CHECKS, formatReport, runChecks } from "./status.js";
+import * as storage from "./storage.js";
+import * as ui from "./ui.js";
+import { randomItem } from "./util.js";
 
 const state = {
   initialized: false,
-  view: 'read',
+  view: "read",
   themeId: THEMES[0].id,
   pairingIndex: 0,
-  collection: 'bible',
+  collection: "bible",
   // The reading mode is one of three: null (Muse), 'compare' or 'contrast'
   mode: null,
   // True while the reel is spinning or the scripture card is turning, so other input waits
@@ -46,7 +46,7 @@ const themePairings = () => getThemePairings(state.themeId);
 const currentPairing = () => themePairings()[state.pairingIndex];
 const themeIndexOf = (id) => THEMES.findIndex((t) => t.id === id);
 const controls = () => ({ themeId: state.themeId, pairingIndex: state.pairingIndex, total: themePairings().length, mode: state.mode });
-const scriptureRefNow = () => (state.passage ? state.passage.ref : currentPairing()[state.collection === 'bom' ? 'bom' : 'bible'].ref);
+const scriptureRefNow = () => (state.passage ? state.passage.ref : currentPairing()[state.collection === "bom" ? "bom" : "bible"].ref);
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -61,16 +61,16 @@ function pairingTarget() {
   return {
     pairingId: pairing.id,
     theme: state.themeId,
-    themeName: theme ? theme.name : '',
+    themeName: theme ? theme.name : "",
     scriptureRef: scriptureRefNow(),
     scriptureCollection: state.collection,
     quoteAuthor: state.quote ? state.quote.author : pairing.quote.author,
-    quoteKey: state.quote ? storage.quoteKey(state.quote) : '',
+    quoteKey: state.quote ? storage.quoteKey(state.quote) : "",
   };
 }
 
 function isResultSaved(result) {
-  return result.type === 'scripture' ? storage.isScriptureSaved(result.collection, result.ref) : storage.isQuoteSaved(result);
+  return result.type === "scripture" ? storage.isScriptureSaved(result.collection, result.ref) : storage.isQuoteSaved(result);
 }
 
 /* ---------------------------------------------------------------- routing */
@@ -79,10 +79,10 @@ function route() {
   const hash = window.location.hash;
   const match = /^#\/(read|search|saved)\b/.exec(hash);
   // Other in-page anchors (the skip link's #main, say) must not change which view is showing.
-  if (!match && state.initialized && hash && hash !== '#') return;
-  state.view = match ? match[1] : 'read';
+  if (!match && state.initialized && hash && hash !== "#") return;
+  state.view = match ? match[1] : "read";
   ui.showView(state.view, { focus: state.initialized });
-  if (state.view === 'saved') renderSavedView();
+  if (state.view === "saved") renderSavedView();
   if (state.afterRoute) {
     const run = state.afterRoute;
     state.afterRoute = null;
@@ -102,15 +102,15 @@ function renderPanels() {
 }
 
 function renderReflections() {
-  const form = byId('reflection-form');
+  const form = byId("reflection-form");
   const oldLeft = form.getBoundingClientRect().left;
-  ui.renderReflectionList(byId('reflection-list'), storage.reflectionsFor(currentPairing().id), {
+  ui.renderReflectionList(byId("reflection-list"), storage.reflectionsFor(currentPairing().id), {
     editingId: state.editingReflectionId,
     confirmingId: state.confirmingReflectionId,
-    scope: 'sheet',
+    scope: "sheet",
   });
   ui.slideFrom(form, oldLeft);
-  if (state.view === 'saved') renderSavedView();
+  if (state.view === "saved") renderSavedView();
 }
 
 async function loadScripture() {
@@ -152,7 +152,7 @@ function showPairing({ announceIt = false } = {}) {
 function commitPairing(themeId, index = 0, { announceIt = true } = {}) {
   if (themeId === state.themeId && index === state.pairingIndex) return;
   keepDraft(); // what is typed so far stays with the pairing it was written for
-  if (state.view === 'read') ui.shuffleDecks();
+  if (state.view === "read") ui.shuffleDecks();
   state.themeId = themeId;
   state.pairingIndex = index;
   showPairing({ announceIt });
@@ -188,7 +188,7 @@ async function spinTo(themeIndex, pairingIndex = 0) {
   state.busy = true;
   clearTimeout(commitTimer);
   ui.revealReel();
-  ui.announce('Spinning');
+  ui.announce("Spinning");
   try {
     await ui.reelSpin(themeIndex);
     commitPairing(THEMES[themeIndex].id, pairingIndex);
@@ -212,9 +212,9 @@ function surprise() {
     const index = getThemePairings(pairing.theme).findIndex((p) => p.id === pairing.id);
     spinTo(themeIndexOf(pairing.theme), Math.max(0, index));
   };
-  if (state.view !== 'read') {
+  if (state.view !== "read") {
     state.afterRoute = run;
-    navigate('read');
+    navigate("read");
     return;
   }
   run();
@@ -227,7 +227,7 @@ function goToPairing(pairing) {
   state.themeId = pairing.theme;
   state.pairingIndex = Math.max(0, themePairings().findIndex((p) => p.id === pairing.id));
   ui.reelSet(themeIndexOf(pairing.theme));
-  navigate('read');
+  navigate("read");
   showPairing({ announceIt: true });
 }
 
@@ -240,9 +240,9 @@ function setMode(mode) {
   renderPanels();
   if (mode) {
     if (!ui.isFitLayout()) ui.revealPanels();
-    ui.announce(`${mode === 'compare' ? 'Compare' : 'Contrast'} notes shown`);
+    ui.announce(`${mode === "compare" ? "Compare" : "Contrast"} notes shown`);
   } else {
-    ui.announce('Notes hidden');
+    ui.announce("Notes hidden");
   }
 }
 
@@ -253,8 +253,8 @@ function toggleMode(mode) {
 
 // The toggle in the header goes Muse, then Compare, then Contrast, then back to Muse.
 function cycleMode() {
-  const order = [null, 'compare', 'contrast'];
-  if (state.view !== 'read') navigate('read');
+  const order = [null, "compare", "contrast"];
+  if (state.view !== "read") navigate("read");
   setMode(order[(order.indexOf(state.mode) + 1) % order.length]);
 }
 
@@ -262,7 +262,7 @@ function cycleMode() {
 async function flipCollection() {
   if (state.busy || !state.passage) return;
   state.busy = true;
-  const next = state.collection === 'bible' ? 'bom' : 'bible';
+  const next = state.collection === "bible" ? "bom" : "bible";
   try {
     await ui.flipCard(() => {
       state.collection = next;
@@ -290,7 +290,7 @@ async function openAuthor(id, name) {
   const token = ++state.tokens.author;
   ui.openAuthorDialog(name);
   try {
-    const profile = await loadAuthorProfile({ id: id === '' ? null : id, name });
+    const profile = await loadAuthorProfile({ id: id === "" ? null : id, name });
     if (token === state.tokens.author) ui.renderAuthor(profile);
   } catch (error) {
     if (token === state.tokens.author) ui.renderAuthorError(name, error.message);
@@ -311,7 +311,7 @@ async function openConnections() {
   }
   if (token !== state.tokens.connections) return;
   const theme = getTheme(state.themeId);
-  ui.renderConnections(hasDossierContent(data) ? 'ready' : 'none', { quote, data, themeName: theme ? theme.name : '' });
+  ui.renderConnections(hasDossierContent(data) ? "ready" : "none", { quote, data, themeName: theme ? theme.name : "" });
 }
 
 /* -------------------------------------------------------- data status */
@@ -354,22 +354,22 @@ function toggleCurrentScripture(button) {
   if (!state.passage) return;
   const saved = storage.toggleScripture(state.passage);
   ui.setPressed(button, saved);
-  notify(saved ? 'Passage saved' : 'Passage removed');
+  notify(saved ? "Passage saved" : "Passage removed");
 }
 
 function toggleCurrentQuote(button) {
   if (!state.quote) return;
   const saved = storage.toggleQuote(state.quote);
   ui.setPressed(button, saved);
-  notify(saved ? 'Quote saved' : 'Quote removed');
+  notify(saved ? "Quote saved" : "Quote removed");
 }
 
 function toggleResult(button) {
   const result = state.searchResults[Number(button.dataset.index)];
   if (!result) return;
-  const saved = result.type === 'scripture' ? storage.toggleScripture(result) : storage.toggleQuote(result);
+  const saved = result.type === "scripture" ? storage.toggleScripture(result) : storage.toggleQuote(result);
   ui.setPressed(button, saved);
-  notify(saved ? 'Saved' : 'Removed');
+  notify(saved ? "Saved" : "Removed");
 }
 
 function renderSavedView() {
@@ -384,19 +384,19 @@ function renderSavedView() {
 
 // After the saved list changes, keep the loaded reading cards in step.
 function refreshCardSavedStates() {
-  const scriptureButton = document.querySelector('[data-action="save-current-scripture"]');
+  const scriptureButton = document.querySelector(`[data-action="save-current-scripture"]`);
   if (scriptureButton && state.passage) ui.setPressed(scriptureButton, storage.isScriptureSaved(state.passage.collection, state.passage.ref));
-  const quoteButton = document.querySelector('[data-action="save-current-quote"]');
+  const quoteButton = document.querySelector(`[data-action="save-current-quote"]`);
   if (quoteButton && state.quote) ui.setPressed(quoteButton, storage.isQuoteSaved(state.quote));
 }
 
 function removeBookmark(kind, id) {
-  if (kind === 'scripture') storage.removeScripture(id);
+  if (kind === "scripture") storage.removeScripture(id);
   else storage.removeQuote(id);
   renderSavedView();
   refreshCardSavedStates();
-  notify('Removed');
-  ui.focusElement('#saved-title');
+  notify("Removed");
+  ui.focusElement("#saved-title");
 }
 
 /* ----------------------------------------------------------- reflections */
@@ -409,7 +409,7 @@ let draftPairingId = null; // the pairing the text in the box belongs to
 // Saves the text in the box right now.
 function keepDraft() {
   clearTimeout(draftTimer);
-  if (draftPairingId) storage.saveDraft(draftPairingId, byId('reflection-text').value);
+  if (draftPairingId) storage.saveDraft(draftPairingId, byId("reflection-text").value);
 }
 
 // Saves the text in the box a moment after the typing stops.
@@ -421,7 +421,7 @@ function keepDraftSoon() {
 // Puts the saved draft for the current pairing back in the box.
 function loadDraft() {
   draftPairingId = currentPairing().id;
-  byId('reflection-text').value = storage.getDraft(draftPairingId);
+  byId("reflection-text").value = storage.getDraft(draftPairingId);
 }
 
 function handleReflectionSubmit(event) {
@@ -429,49 +429,49 @@ function handleReflectionSubmit(event) {
   const field = event.currentTarget.elements.reflection;
   const text = field.value.trim();
   if (!text) {
-    ui.toast('Write something first.');
+    ui.toast("Write something first.");
     field.focus();
     return;
   }
   storage.addReflection({ text, target: pairingTarget() });
   clearTimeout(draftTimer);
   storage.clearDraft(draftPairingId);
-  field.value = '';
+  field.value = "";
   renderReflections();
-  ui.markSaved(byId('reflection-save'));
+  ui.markSaved(byId("reflection-save"));
   ui.updateSavedCount(storage.savedCount());
-  ui.announce('Reflection saved');
+  ui.announce("Reflection saved");
 }
 
 // Reflections are listed twice: in the pull-up sheet and on the Saved page. A button works on the list it is in.
 // The Saved page is drawn again whenever a reflection changes, so the elements are looked up again each time.
-const listFor = (from) => (from.closest('#saved-reflections') ? '#saved-reflections' : '#reflection-list');
-const inList = (list, selector, id) => document.querySelector(`${list} ${selector.replace('{id}', CSS.escape(id))}`);
+const listFor = (from) => (from.closest("#saved-reflections") ? "#saved-reflections" : "#reflection-list");
+const inList = (list, selector, id) => document.querySelector(`${list} ${selector.replace("{id}", CSS.escape(id))}`);
 
 function startEdit(id, from) {
   const list = listFor(from);
   state.editingReflectionId = id;
   state.confirmingReflectionId = null;
   renderReflections();
-  inList(list, '.note[data-reflection-id="{id}"] textarea', id)?.focus();
+  inList(list, `.note[data-reflection-id="{id}"] textarea`, id)?.focus();
 }
 
 function finishEdit(id, save, from) {
   const list = listFor(from);
   if (save) {
-    const field = inList(list, '.note[data-reflection-id="{id}"] textarea', id);
-    const text = field ? field.value.trim() : '';
+    const field = inList(list, `.note[data-reflection-id="{id}"] textarea`, id);
+    const text = field ? field.value.trim() : "";
     if (!text) {
-      ui.toast('A reflection cannot be empty.');
+      ui.toast("A reflection cannot be empty.");
       if (field) field.focus();
       return;
     }
     storage.updateReflection(id, text);
-    notify('Changes saved');
+    notify("Changes saved");
   }
   state.editingReflectionId = null;
   renderReflections();
-  inList(list, '[data-action="edit-reflection"][data-id="{id}"]', id)?.focus();
+  inList(list, `[data-action="edit-reflection"][data-id="{id}"]`, id)?.focus();
 }
 
 // Delete asks first, in place, instead of using a browser pop-up.
@@ -480,14 +480,14 @@ function askDelete(id, from) {
   state.confirmingReflectionId = id;
   state.editingReflectionId = null;
   renderReflections();
-  inList(list, '[data-action="cancel-delete"][data-id="{id}"]', id)?.focus();
+  inList(list, `[data-action="cancel-delete"][data-id="{id}"]`, id)?.focus();
 }
 
 function cancelDelete(id, from) {
   const list = listFor(from);
   state.confirmingReflectionId = null;
   renderReflections();
-  inList(list, '[data-action="delete-reflection"][data-id="{id}"]', id)?.focus();
+  inList(list, `[data-action="delete-reflection"][data-id="{id}"]`, id)?.focus();
 }
 
 function confirmDelete(id) {
@@ -495,8 +495,8 @@ function confirmDelete(id) {
   state.confirmingReflectionId = null;
   if (state.editingReflectionId === id) state.editingReflectionId = null;
   renderReflections();
-  notify('Reflection deleted');
-  ui.focusElement(state.view === 'saved' ? '#saved-title' : '#reflection-title');
+  notify("Reflection deleted");
+  ui.focusElement(state.view === "saved" ? "#saved-title" : "#reflection-title");
 }
 
 /* ----------------------------------------------------------------- search */
@@ -506,15 +506,15 @@ async function handleSearch(event) {
   const form = event.currentTarget;
   const field = form.elements.q;
   const query = field.value.trim();
-  const sources = [...form.querySelectorAll('input[name="source"]:checked')].map((input) => input.value);
+  const sources = [...form.querySelectorAll(`input[name="source"]:checked`)].map((input) => input.value);
 
   if (!query) {
-    ui.renderSearchStatus('Type something to search for.');
+    ui.renderSearchStatus("Type something to search for.");
     field.focus();
     return;
   }
   if (!sources.length) {
-    ui.renderSearchStatus('Choose at least one source.');
+    ui.renderSearchStatus("Choose at least one source.");
     return;
   }
 
@@ -524,7 +524,7 @@ async function handleSearch(event) {
   try {
     outcome = await searchAll(query, sources);
   } catch {
-    outcome = { query, results: [], notes: ['Something went wrong while searching.'] };
+    outcome = { query, results: [], notes: ["Something went wrong while searching."] };
   }
   if (token !== state.tokens.search) return;
   state.searchResults = outcome.results;
@@ -537,84 +537,84 @@ async function handleSearch(event) {
 const hasSelection = () => Boolean(window.getSelection && window.getSelection().toString().trim());
 
 function handleClick(event) {
-  const closer = event.target.closest('[data-close]');
+  const closer = event.target.closest("[data-close]");
   if (closer) {
-    ui.closeDialog(closer.closest('dialog'));
+    ui.closeDialog(closer.closest("dialog"));
     return;
   }
 
   // Anywhere on the scripture card that is not a control turns the card to the other collection.
-  if (!event.target.closest('button, a, input, textarea, select, label') && event.target.closest('#card-scripture') && !hasSelection()) {
+  if (!event.target.closest("button, a, input, textarea, select, label") && event.target.closest("#card-scripture") && !hasSelection()) {
     flipCollection();
     return;
   }
 
-  const el = event.target.closest('[data-action], [data-pairing-index], [data-mode], [data-nudge], .nav-btn[data-view]');
+  const el = event.target.closest("[data-action], [data-pairing-index], [data-mode], [data-nudge], .nav-btn[data-view]");
   if (!el) return;
 
-  if (el.closest('#main-nav')) ui.closeMenu();
+  if (el.closest("#main-nav")) ui.closeMenu();
   if (el.dataset.nudge) return stepTheme(Number(el.dataset.nudge));
   if (el.dataset.pairingIndex !== undefined) return selectPairing(Number(el.dataset.pairingIndex));
   if (el.dataset.mode) return toggleMode(el.dataset.mode);
   if (el.dataset.view) return navigate(el.dataset.view);
 
   switch (el.dataset.action) {
-    case 'toggle-menu':
+    case "toggle-menu":
       return ui.isMenuOpen() ? ui.closeMenu({ returnFocus: true }) : ui.openMenu();
-    case 'close-menu':
+    case "close-menu":
       return ui.closeMenu({ returnFocus: true });
-    case 'cycle-mode':
+    case "cycle-mode":
       return cycleMode();
-    case 'toggle-sheet':
+    case "toggle-sheet":
       return ui.isSheetOpen() ? ui.closeSheet() : ui.openSheet();
-    case 'spin':
+    case "spin":
       return spin();
-    case 'surprise':
+    case "surprise":
       return surprise();
-    case 'flip-collection':
+    case "flip-collection":
       return flipCollection();
-    case 'retry-scripture':
+    case "retry-scripture":
       return loadScripture();
-    case 'retry-quote':
+    case "retry-quote":
       return loadQuote();
-    case 'open-connections':
+    case "open-connections":
       return openConnections();
-    case 'open-status':
+    case "open-status":
       return openStatus();
-    case 'rerun-status':
+    case "rerun-status":
       return runStatus();
-    case 'copy-status':
+    case "copy-status":
       return copyStatus();
-    case 'save-current-scripture':
+    case "save-current-scripture":
       return toggleCurrentScripture(el);
-    case 'save-current-quote':
+    case "save-current-quote":
       return toggleCurrentQuote(el);
-    case 'save-result':
+    case "save-result":
       return toggleResult(el);
-    case 'open-chapter':
+    case "open-chapter":
       return openChapter(el.dataset.ref, el.dataset.translation);
-    case 'open-author':
-      return openAuthor(el.dataset.authorId ?? '', el.dataset.authorName ?? '');
-    case 'remove-scripture':
-      return removeBookmark('scripture', el.dataset.id);
-    case 'remove-quote':
-      return removeBookmark('quote', el.dataset.id);
-    case 'edit-reflection':
+    case "open-author":
+      return openAuthor(el.dataset.authorId ?? "", el.dataset.authorName ?? "");
+    case "remove-scripture":
+      return removeBookmark("scripture", el.dataset.id);
+    case "remove-quote":
+      return removeBookmark("quote", el.dataset.id);
+    case "edit-reflection":
       return startEdit(el.dataset.id, el);
-    case 'save-edit':
+    case "save-edit":
       return finishEdit(el.dataset.id, true, el);
-    case 'cancel-edit':
+    case "cancel-edit":
       return finishEdit(el.dataset.id, false, el);
-    case 'delete-reflection':
+    case "delete-reflection":
       return askDelete(el.dataset.id, el);
-    case 'cancel-delete':
+    case "cancel-delete":
       return cancelDelete(el.dataset.id, el);
-    case 'confirm-delete':
+    case "confirm-delete":
       return confirmDelete(el.dataset.id);
-    case 'open-pairing': {
+    case "open-pairing": {
       const pairing = findPairing(el.dataset.pairingId);
       if (pairing) goToPairing(pairing);
-      else ui.toast('That pairing is no longer available.');
+      else ui.toast("That pairing is no longer available.");
       return undefined;
     }
     default:
@@ -625,22 +625,22 @@ function handleClick(event) {
 // Arrow keys turn the reel; Home and End go to the first and last theme; Space or Enter spins it.
 function handleReelKey(event) {
   switch (event.key) {
-    case 'ArrowDown':
-    case 'ArrowRight':
+    case "ArrowDown":
+    case "ArrowRight":
       stepTheme(1);
       break;
-    case 'ArrowUp':
-    case 'ArrowLeft':
+    case "ArrowUp":
+    case "ArrowLeft":
       stepTheme(-1);
       break;
-    case 'Home':
+    case "Home":
       gotoTheme(0);
       break;
-    case 'End':
+    case "End":
       gotoTheme(THEMES.length - 1);
       break;
-    case ' ':
-    case 'Enter':
+    case " ":
+    case "Enter":
       spin();
       break;
     default:
@@ -650,18 +650,18 @@ function handleReelKey(event) {
 }
 
 function handleKeydown(event) {
-  if (event.target.closest && event.target.closest('#reel-window')) {
+  if (event.target.closest && event.target.closest("#reel-window")) {
     handleReelKey(event);
     return;
   }
-  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  if (event.key !== "Escape" || event.defaultPrevented) return;
   // Open dialogs close themselves on Escape.
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector("dialog[open]")) return;
   if (ui.isMenuOpen()) {
     ui.closeMenu({ returnFocus: true });
   } else if (ui.isSheetOpen()) {
     ui.closeSheet();
-    byId('sheet-tab').focus({ preventScroll: true });
+    byId("sheet-tab").focus({ preventScroll: true });
   }
 }
 
@@ -674,21 +674,21 @@ const WHEEL_PAUSE = 400; // after a turn, scrolling is ignored for this many mil
 
 // Drag the reel with a mouse, a finger or a pen. When it is let go it settles on the nearest theme.
 function bindReelDrag() {
-  const box = byId('reel');
-  const win = byId('reel-window');
+  const box = byId("reel");
+  const win = byId("reel-window");
   let startY = 0;
   let pointerId = null;
   let dragging = false;
   let justDragged = false;
 
-  win.addEventListener('pointerdown', (event) => {
-    if (state.busy || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  win.addEventListener("pointerdown", (event) => {
+    if (state.busy || (event.pointerType === "mouse" && event.button !== 0)) return;
     pointerId = event.pointerId;
     startY = event.clientY;
     dragging = false;
   });
 
-  win.addEventListener('pointermove', (event) => {
+  win.addEventListener("pointermove", (event) => {
     if (event.pointerId !== pointerId) return;
     const distance = event.clientY - startY;
     if (!dragging) {
@@ -717,11 +717,11 @@ function bindReelDrag() {
       justDragged = false;
     }, 0);
   };
-  win.addEventListener('pointerup', letGo);
-  win.addEventListener('pointercancel', letGo);
+  win.addEventListener("pointerup", letGo);
+  win.addEventListener("pointercancel", letGo);
 
   box.addEventListener(
-    'click',
+    "click",
     (event) => {
       if (!justDragged) return;
       event.stopPropagation();
@@ -734,7 +734,7 @@ function bindReelDrag() {
   let scrolled = 0;
   let pausedUntil = 0;
   win.addEventListener(
-    'wheel',
+    "wheel",
     (event) => {
       event.preventDefault();
       if (state.busy || Date.now() < pausedUntil) return;
@@ -751,28 +751,28 @@ function bindReelDrag() {
 }
 
 function bindEvents() {
-  document.addEventListener('click', handleClick);
-  document.addEventListener('keydown', handleKeydown);
-  window.addEventListener('hashchange', route);
-  window.addEventListener('storage', () => {
+  document.addEventListener("click", handleClick);
+  document.addEventListener("keydown", handleKeydown);
+  window.addEventListener("hashchange", route);
+  window.addEventListener("storage", () => {
     ui.updateSavedCount(storage.savedCount());
-    if (state.view === 'saved') renderSavedView();
+    if (state.view === "saved") renderSavedView();
     renderReflections();
   });
-  byId('reflection-form').addEventListener('submit', handleReflectionSubmit);
-  byId('search-form').addEventListener('submit', handleSearch);
+  byId("reflection-form").addEventListener("submit", handleReflectionSubmit);
+  byId("search-form").addEventListener("submit", handleSearch);
   bindReelDrag();
 
   // Whatever is typed in the reflection box is kept, even if the page closes or reloads suddenly
-  byId('reflection-text').addEventListener('input', keepDraftSoon);
-  window.addEventListener('pagehide', keepDraft);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') keepDraft();
+  byId("reflection-text").addEventListener("input", keepDraftSoon);
+  window.addEventListener("pagehide", keepDraft);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") keepDraft();
   });
 
   // Clicking the dimmed backdrop closes a dialog.
-  for (const dialog of document.querySelectorAll('dialog')) {
-    dialog.addEventListener('click', (event) => {
+  for (const dialog of document.querySelectorAll("dialog")) {
+    dialog.addEventListener("click", (event) => {
       if (event.target === dialog) ui.closeDialog(dialog);
     });
   }

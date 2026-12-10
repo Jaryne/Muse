@@ -5,9 +5,9 @@
 // Each pairing names its quote by the API's id. The quote lists have no author names and the wording
 // can change, so the id is the only reliable way to find the quote.
 
-import { fetchKeyIdea, fetchQuoteDetail } from './api.js';
-import { loadAuthorProfile, philosopherNames } from './authors.js';
-import { normalize } from './util.js';
+import { fetchKeyIdea, fetchQuoteDetail } from "./api.js";
+import { loadAuthorProfile, philosopherNames } from "./authors.js";
+import { normalize } from "./util.js";
 
 // The quote shown on a Philosophy card. It never fails: if the API is down or has no such quote,
 // the saved text from the pairing is used and `error` says why.
@@ -18,12 +18,12 @@ export async function getQuoteForPairing(pairing) {
     text: spec.fallback,
     author: spec.author,
     authorId: spec.authorId ?? null,
-    work: spec.work ?? '',
-    year: spec.year ?? '',
+    work: spec.work ?? "",
+    year: spec.year ?? "",
     related: [],
-    source: 'curated',
+    source: "curated",
   };
-  if (!spec.id) return { ...curated, error: 'This pairing has no quote id.' };
+  if (!spec.id) return { ...curated, error: "This pairing has no quote id." };
 
   try {
     const live = await fetchQuoteDetail(spec.id);
@@ -31,9 +31,9 @@ export async function getQuoteForPairing(pairing) {
       ...live,
       author: live.author || spec.author,
       authorId: live.authorId ?? spec.authorId ?? null,
-      work: live.work || spec.work || '',
-      year: live.year || spec.year || '',
-      source: 'live',
+      work: live.work || spec.work || "",
+      year: live.year || spec.year || "",
+      source: "live",
     };
   } catch (error) {
     return { ...curated, error: error.message };
@@ -42,7 +42,7 @@ export async function getQuoteForPairing(pairing) {
 
 // "Apology, 399 BCE" style line, skipping whichever parts are blank.
 export function quoteDetails(quote) {
-  return [quote.work, quote.year].filter(Boolean).join(', ');
+  return [quote.work, quote.year].filter(Boolean).join(", ");
 }
 
 /* ------------------------------------------------------------ connections */
@@ -56,16 +56,16 @@ async function keyIdeaLinks(keyIdeas, ownName) {
   let names = null;
   const links = [];
   for (const result of settled) {
-    if (result.status !== 'fulfilled') continue;
-    for (const [field, note] of [['agreeingKeyIdeas', 'Agrees with a key idea'], ['disagreeingKeyIdeas', 'Disagrees with a key idea']]) {
+    if (result.status !== "fulfilled") continue;
+    for (const [field, note] of [["agreeingKeyIdeas", "Agrees with a key idea"], ["disagreeingKeyIdeas", "Disagrees with a key idea"]]) {
       const list = Array.isArray(result.value[field]) ? result.value[field].slice(0, 3) : [];
       for (const item of list) {
-        if (!item || typeof item !== 'object') continue;
+        if (!item || typeof item !== "object") continue;
         const personId = item.philosopher?.id ?? item.philosopherID ?? null;
-        let name = item.philosopher?.name ?? item.philosopherName ?? '';
+        let name = item.philosopher?.name ?? item.philosopherName ?? "";
         if (!name && personId !== null) {
           names ??= await philosopherNames();
-          name = names.get(String(personId)) ?? '';
+          name = names.get(String(personId)) ?? "";
         }
         if (name && name !== ownName) links.push({ name, id: personId, note });
       }
@@ -81,13 +81,13 @@ export async function getConnections(quote) {
   const own = normalize(quote.text);
   const hasAuthor = Boolean(quote.author) || (quote.authorId !== null && quote.authorId !== undefined);
   // "Quoted in Plato's Apology" says where a quote was found, not what the philosopher wrote.
-  const ownWork = /^quoted in\b/i.test(quote.work ?? '') ? '' : String(quote.work ?? '').trim();
+  const ownWork = /^quoted in\b/i.test(quote.work ?? "") ? "" : String(quote.work ?? "").trim();
 
   out.related = (quote.related ?? []).filter((r) => normalize(r.text) !== own).slice(0, 4);
   if (out.related.some((r) => !r.author && r.authorId)) {
     // Related quotes carry only the philosopher's id; look the names up in the cached list.
     const names = await philosopherNames();
-    out.related = out.related.map((r) => (r.author || !r.authorId ? r : { ...r, author: names.get(String(r.authorId)) ?? '' }));
+    out.related = out.related.map((r) => (r.author || !r.authorId ? r : { ...r, author: names.get(String(r.authorId)) ?? "" }));
   }
 
   let keyIdeaPeople = [];
@@ -96,7 +96,7 @@ export async function getConnections(quote) {
       const profile = await loadAuthorProfile({ id: quote.authorId, name: quote.author });
       out.profile = profile;
       out.more = profile.quotes.filter((q) => normalize(q.text) !== own && !out.related.some((r) => r.id === q.id)).slice(0, 3);
-      const works = [ownWork, ...profile.works].map((w) => String(w ?? '').trim()).filter(Boolean);
+      const works = [ownWork, ...profile.works].map((w) => String(w ?? "").trim()).filter(Boolean);
       out.works = [...new Set(works)].slice(0, 8);
       out.keyIdeas = profile.keyIdeas.slice(0, 4);
       keyIdeaPeople = await keyIdeaLinks(profile.keyIdeas, profile.name).catch(() => []);
@@ -110,7 +110,7 @@ export async function getConnections(quote) {
   const linked = new Map();
   for (const r of out.related) {
     if (r.author && r.author !== quote.author && !linked.has(r.author)) {
-      linked.set(r.author, { name: r.author, id: r.authorId, note: 'Appears among related quotes' });
+      linked.set(r.author, { name: r.author, id: r.authorId, note: "Appears among related quotes" });
     }
   }
   for (const person of keyIdeaPeople) {

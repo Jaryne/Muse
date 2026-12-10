@@ -3,12 +3,12 @@
 // Everything read back is checked first, so a broken or edited value is ignored instead of breaking the site.
 // If localStorage is full or blocked, the data is kept in memory until the page is closed.
 
-import { makeId, normalize } from './util.js';
+import { makeId, normalize } from "./util.js";
 
 const KEYS = {
-  scripture: 'muse.bookmarks.scripture.v1',
-  quotes: 'muse.bookmarks.quotes.v1',
-  reflections: 'muse.reflections.v1',
+  scripture: "muse.bookmarks.scripture.v1",
+  quotes: "muse.bookmarks.quotes.v1",
+  reflections: "muse.reflections.v1",
 };
 
 const MAX_REFLECTION_LENGTH = 4000;
@@ -18,7 +18,7 @@ const unpersisted = new Set();
 
 /* ------------------------------------------------------------------ core */
 
-const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const isText = (v) => typeof v === "string" && v.trim() !== "";
 
 function readList(key, isValid) {
   if (unpersisted.has(key)) return [...(memory.get(key) ?? [])];
@@ -41,7 +41,7 @@ function readList(key, isValid) {
 
   const seen = new Set();
   return parsed.filter((item) => {
-    if (!item || typeof item !== 'object' || !isText(item.id) || !isValid(item) || seen.has(item.id)) {
+    if (!item || typeof item !== "object" || !isText(item.id) || !isValid(item) || seen.has(item.id)) {
       return false;
     }
     seen.add(item.id);
@@ -66,9 +66,9 @@ export function isPersistent() {
   return unpersisted.size === 0;
 }
 
-const newestFirst = (a, b) => String(b.savedAt ?? b.updatedAt ?? '').localeCompare(String(a.savedAt ?? a.updatedAt ?? ''));
+const newestFirst = (a, b) => String(b.savedAt ?? b.updatedAt ?? "").localeCompare(String(a.savedAt ?? a.updatedAt ?? ""));
 const now = () => new Date().toISOString();
-const clip = (v, max = 300) => String(v ?? '').slice(0, max);
+const clip = (v, max = 300) => String(v ?? "").slice(0, max);
 
 /* ------------------------------------------------------------ scripture */
 
@@ -76,7 +76,7 @@ const isScripture = (b) => isText(b.ref) && isText(b.text) && isText(b.collectio
 
 // Unique ID built from the collection and the reference, e.g. "bible:john-3-16".
 function scriptureId(collection, ref) {
-  return `${collection}:${normalize(ref).replace(/ /g, '-')}`;
+  return `${collection}:${normalize(ref).replace(/ /g, "-")}`;
 }
 
 export function listScripture() {
@@ -89,7 +89,7 @@ export function isScriptureSaved(collection, ref) {
 }
 
 // Saves the passage if it is new; returns { added, id }.
-function saveScripture({ collection, ref, text, translation = '' }) {
+function saveScripture({ collection, ref, text, translation = "" }) {
   if (!isText(collection) || !isText(ref) || !isText(text)) return { added: false, id: null };
   const id = scriptureId(collection, ref);
   const list = readList(KEYS.scripture, isScripture);
@@ -122,8 +122,8 @@ const isQuote = (q) => isText(q.text);
 
 // The API quote id when there is one, otherwise a normalized text key.
 export function quoteKey(quote) {
-  if (quote.id !== undefined && quote.id !== null && String(quote.id).trim() !== '') return `q:${quote.id}`;
-  const slug = normalize(`${quote.author ?? ''} ${quote.text ?? ''}`).slice(0, 80).trim().replace(/ /g, '-');
+  if (quote.id !== undefined && quote.id !== null && String(quote.id).trim() !== "") return `q:${quote.id}`;
+  const slug = normalize(`${quote.author ?? ""} ${quote.text ?? ""}`).slice(0, 80).trim().replace(/ /g, "-");
   return `q:${slug}`;
 }
 
@@ -172,11 +172,11 @@ export function toggleQuote(quote) {
 
 /* ---------------------------------------------------------- reflections */
 
-const TARGET_FIELDS = ['pairingId', 'theme', 'themeName', 'scriptureRef', 'scriptureCollection', 'quoteAuthor', 'quoteKey'];
+const TARGET_FIELDS = ["pairingId", "theme", "themeName", "scriptureRef", "scriptureCollection", "quoteAuthor", "quoteKey"];
 
 function cleanTarget(target) {
   const out = {};
-  if (target && typeof target === 'object') {
+  if (target && typeof target === "object") {
     for (const field of TARGET_FIELDS) {
       if (isText(target[field])) out[field] = clip(target[field], 200);
     }
@@ -193,7 +193,7 @@ function normalizeReflection(r) {
 export function listReflections() {
   return readList(KEYS.reflections, isReflection)
     .map(normalizeReflection)
-    .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+    .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
 }
 
 export function reflectionsFor(pairingId) {
@@ -202,7 +202,7 @@ export function reflectionsFor(pairingId) {
 
 // Adds a reflection linked to a passage/quote/theme. Returns it, or null if the text is blank.
 export function addReflection({ text, target }) {
-  const clean = String(text ?? '').trim().slice(0, MAX_REFLECTION_LENGTH);
+  const clean = String(text ?? "").trim().slice(0, MAX_REFLECTION_LENGTH);
   if (!clean) return null;
   const stamp = now();
   const item = { id: makeId(), text: clean, target: cleanTarget(target), createdAt: stamp, updatedAt: stamp };
@@ -213,7 +213,7 @@ export function addReflection({ text, target }) {
 }
 
 export function updateReflection(id, text) {
-  const clean = String(text ?? '').trim().slice(0, MAX_REFLECTION_LENGTH);
+  const clean = String(text ?? "").trim().slice(0, MAX_REFLECTION_LENGTH);
   if (!clean) return false;
   const list = readList(KEYS.reflections, isReflection);
   const item = list.find((r) => r.id === id);
@@ -235,12 +235,12 @@ export function deleteReflection(id) {
 
 // A draft is what someone has typed in the reflection box but not saved yet.
 // It is kept for each pairing, so a reload or a lost connection does not lose it.
-const DRAFTS_KEY = 'muse.drafts.v1';
+const DRAFTS_KEY = "muse.drafts.v1";
 
 function readDrafts() {
   try {
-    const drafts = JSON.parse(window.localStorage.getItem(DRAFTS_KEY) || '{}');
-    return drafts && typeof drafts === 'object' && !Array.isArray(drafts) ? drafts : {};
+    const drafts = JSON.parse(window.localStorage.getItem(DRAFTS_KEY) || "{}");
+    return drafts && typeof drafts === "object" && !Array.isArray(drafts) ? drafts : {};
   } catch {
     return memory.get(DRAFTS_KEY) ?? {};
   }
@@ -248,7 +248,7 @@ function readDrafts() {
 
 export function getDraft(pairingId) {
   const text = readDrafts()[pairingId];
-  return typeof text === 'string' ? text : '';
+  return typeof text === "string" ? text : "";
 }
 
 // Keeps the text for this pairing. Empty text removes the draft.
@@ -265,7 +265,7 @@ export function saveDraft(pairingId, text) {
 }
 
 export function clearDraft(pairingId) {
-  saveDraft(pairingId, '');
+  saveDraft(pairingId, "");
 }
 
 /* ---------------------------------------------------------------- misc */

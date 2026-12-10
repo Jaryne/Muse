@@ -12,18 +12,18 @@
 //   Philosophers API:  philosophersapi.com/api/...
 // If an API changes its address, change it in the URLS list below.
 
-import { pick } from './util.js';
+import { pick } from "./util.js";
 
 const BASE = {
-  getbibleChapter: 'https://api.getbible.net/v3',
-  getbibleQuery: 'https://query.getbible.net/v3',
-  getbibleSearch: 'https://search.getbible.net/v3',
-  openScripture: 'https://openscriptureapi.org/api/scriptures/v1/lds/en',
-  philosophers: 'https://philosophersapi.com/api',
+  getbibleChapter: "https://api.getbible.net/v3",
+  getbibleQuery: "https://query.getbible.net/v3",
+  getbibleSearch: "https://search.getbible.net/v3",
+  openScripture: "https://openscriptureapi.org/api/scriptures/v1/lds/en",
+  philosophers: "https://philosophersapi.com/api",
 };
 
 // A scripture reference as a URL path segment: spaces are encoded, but ":" "," ";" stay readable, as a browser address bar would send them.
-const referencePath = (reference) => encodeURIComponent(reference).replace(/%3A/gi, ':').replace(/%2C/gi, ',').replace(/%3B/gi, ';');
+const referencePath = (reference) => encodeURIComponent(reference).replace(/%3A/gi, ":").replace(/%2C/gi, ",").replace(/%3B/gi, ";");
 
 // The one place to adjust endpoint patterns.
 export const URLS = {
@@ -45,9 +45,9 @@ export const URLS = {
 const TIMEOUT_MS = 12000;
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, cause, host = '' } = {}) {
+  constructor(message, { status = 0, cause, host = "" } = {}) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
     this.host = host;
     if (cause) this.cause = cause;
@@ -58,7 +58,7 @@ function hostOf(url) {
   try {
     return new URL(url).hostname;
   } catch {
-    return 'the service';
+    return "the service";
   }
 }
 
@@ -74,7 +74,7 @@ async function getJson(url) {
       response = await fetch(url, { signal: controller.signal });
     } catch (cause) {
       const timedOut = controller.signal.aborted;
-      console.warn(`[Muse] ${host} ${timedOut ? 'timed out' : 'could not be reached'}:`, url, cause);
+      console.warn(`[Muse] ${host} ${timedOut ? "timed out" : "could not be reached"}:`, url, cause);
       throw new ApiError(
         timedOut ? `${host} did not answer in time.` : `${host} could not be reached (offline, or the browser blocked the request).`,
         { cause, host },
@@ -131,8 +131,8 @@ async function load(url, read) {
 
 function asArray(data) {
   if (Array.isArray(data)) return data;
-  if (data && typeof data === 'object') {
-    for (const key of ['results', 'data', 'items', 'quotes', 'philosophers', 'keyIdeas', 'verses', 'hits']) {
+  if (data && typeof data === "object") {
+    for (const key of ["results", "data", "items", "quotes", "philosophers", "keyIdeas", "verses", "hits"]) {
       if (Array.isArray(data[key])) return data[key];
     }
   }
@@ -140,53 +140,43 @@ function asArray(data) {
 }
 
 function stripTags(text) {
-  return String(text ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  return String(text).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 }
 
-// Editorial data contains both prose and structural metadata. Only read fields
-// that are explicitly intended to contain note text; never stringify records.
+// The words of one note. A note can be a string, a list of pieces (plain strings and word objects
+// such as { token: "Heb." }) or an object that holds either. The pieces are joined into one string.
+function noteText(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(noteText).join("");
+  if (value && typeof value === "object") {
+    const inner = pick(value, ["text", "token", "note", "content", "reference", "ref"]);
+    return inner === undefined ? "" : noteText(inner);
+  }
+  return "";
+}
+
+// A list of notes as readable strings. Entries without words (such as paragraph markers) are left out,
+// and so is a heading that only repeats the chapter number.
 function noteStrings(value) {
-  if (typeof value === 'string') {
-    const text = stripTags(value);
-    if (!text || /^\d+$/.test(text) || /^[\W_]+$/.test(text)) return [];
-    if (/^chapter\s+\d+\.?$/i.test(text) || /^(?:milestone|¶|w)$/i.test(text)) return [];
-    return /[a-z]{2}/i.test(text) ? [text] : [];
-  }
-
-  if (Array.isArray(value)) return value.flatMap(noteStrings);
-  if (!value || typeof value !== 'object') return [];
-
-  const textKeys = ['text', 'note', 'content', 'description', 'html'];
-  const collectionKeys = ['notes', 'items', 'entries', 'editorial', 'annotations'];
-  return [...textKeys, ...collectionKeys].flatMap((key) =>
-    Object.prototype.hasOwnProperty.call(value, key) ? noteStrings(value[key]) : [],
-  );
-}
-
-// API versions may return the book name as either a string or a small object.
-function readableBookTitle(value) {
-  if (typeof value === 'string') return stripTags(value);
-  if (!value || typeof value !== 'object') return '';
-  for (const key of ['title', 'name', 'long', 'short', 'fullName', 'bookTitle']) {
-    const result = readableBookTitle(value[key]);
-    if (result) return result;
-  }
-  return '';
+  const list = Array.isArray(value) ? value : [value];
+  return list
+    .map((item) => stripTags(noteText(item)))
+    .filter((text) => /[a-z0-9]/i.test(text) && !/^chapter\s+\d+\.?$/i.test(text));
 }
 
 // Years come as text like "399 BC", "1789 AD" or "0044 BC".
 // This gives { year, bce, era }, or null if the text is not a plain year.
 export function parseEra(value) {
-  const match = /^\s*0*(\d{1,4})\s*(BCE|BC|CE|AD)?\s*$/i.exec(String(value ?? ''));
+  const match = /^\s*0*(\d{1,4})\s*(BCE|BC|CE|AD)?\s*$/i.exec(String(value ?? ""));
   if (!match) return null;
-  const era = (match[2] ?? '').toUpperCase();
-  return { year: Number(match[1]), bce: era === 'BC' || era === 'BCE', era };
+  const era = (match[2] ?? "").toUpperCase();
+  return { year: Number(match[1]), bce: era === "BC" || era === "BCE", era };
 }
 
 // "399 BC" -> "399 BCE", "180 AD" -> "180 CE", "1789 AD" -> "1789", "0044 BC" -> "44 BCE".
 export function formatYear(value) {
   const parsed = parseEra(value);
-  if (!parsed) return String(value ?? '').trim();
+  if (!parsed) return String(value ?? "").trim();
   if (parsed.bce) return `${parsed.year} BCE`;
   return parsed.era && parsed.year < 1000 ? `${parsed.year} CE` : String(parsed.year);
 }
@@ -199,9 +189,9 @@ const verseNumberOf = (raw) => raw.verse ?? raw.verse_nr ?? raw.v;
 function collectVerses(node, out = []) {
   if (Array.isArray(node)) {
     for (const item of node) collectVerses(item, out);
-  } else if (node && typeof node === 'object') {
+  } else if (node && typeof node === "object") {
     const n = verseNumberOf(node);
-    if (typeof node.text === 'string' && n !== undefined && n !== null) {
+    if (typeof node.text === "string" && n !== undefined && n !== null) {
       out.push(node);
     } else {
       for (const value of Object.values(node)) collectVerses(value, out);
@@ -211,8 +201,8 @@ function collectVerses(node, out = []) {
 }
 
 function normalizeBibleVerse(raw) {
-  const name = typeof raw.name === 'string' ? raw.name : '';
-  const book = typeof raw.book_name === 'string' && raw.book_name ? raw.book_name : name.replace(/\s+\d+:\d+.*$/, '');
+  const name = typeof raw.name === "string" ? raw.name : "";
+  const book = typeof raw.book_name === "string" && raw.book_name ? raw.book_name : name.replace(/\s+\d+:\d+.*$/, "");
   const chapter = Number(raw.chapter ?? raw.chapter_nr ?? /(\d+):\d+/.exec(name)?.[1]);
   return {
     book,
@@ -238,31 +228,31 @@ function uniqueSortedVerses(list) {
 }
 
 // Look up one reference (e.g. "James 1:5", "John 3:16-18") via the getBible query service.
-export function fetchBibleReference(reference, translation = 'kjv') {
+export function fetchBibleReference(reference, translation = "kjv") {
   return load(URLS.bibleQuery(translation, reference), (data) => {
     const verses = uniqueSortedVerses(collectVerses(data).map(normalizeBibleVerse));
-    if (!verses.length) throw new ApiError('No verses were returned for that reference.', { status: 404 });
+    if (!verses.length) throw new ApiError("No verses were returned for that reference.", { status: 404 });
     return { translation, verses };
   });
 }
 
 // Keyword search via the getBible search service. Resolves to [] when nothing matches.
-export async function searchBible(words, translation = 'kjv') {
+export async function searchBible(words, translation = "kjv") {
   const data = await cachedJson(URLS.bibleSearch(translation, words));
   return uniqueSortedVerses(collectVerses(data).map(normalizeBibleVerse));
 }
 
 // A full chapter from the static getBible JSON, including any editorial notes.
-export function fetchBibleChapter(bookNr, chapter, translation = 'kjv') {
+export function fetchBibleChapter(bookNr, chapter, translation = "kjv") {
   return load(URLS.bibleChapter(translation, bookNr, chapter), (data) => {
     const source = Array.isArray(data?.verses) ? data.verses : collectVerses(data);
     const verses = uniqueSortedVerses(source.map(normalizeBibleVerse));
-    if (!verses.length) throw new ApiError('That chapter came back empty.', { status: 404 });
-    const title = typeof data.name === 'string' && data.name ? data.name : `${data.book_name ?? verses[0].book} ${data.chapter ?? chapter}`;
+    if (!verses.length) throw new ApiError("That chapter came back empty.", { status: 404 });
+    const title = typeof data.name === "string" && data.name ? data.name : `${data.book_name ?? verses[0].book} ${data.chapter ?? chapter}`;
     return {
       title,
-      translation: typeof data.translation === 'string' && data.translation ? data.translation : translation.toUpperCase(),
-      summary: '',
+      translation: typeof data.translation === "string" && data.translation ? data.translation : translation.toUpperCase(),
+      summary: "",
       verses: verses.map((v) => ({ n: v.n, text: v.text, notes: [] })),
       notes: noteStrings(data.editorial).slice(0, 12),
     };
@@ -274,23 +264,22 @@ export function fetchBibleChapter(bookNr, chapter, translation = 'kjv') {
 // A Book of Mormon chapter. Verse numbers come from the array index.
 export function fetchBomChapter(bookId, chapter) {
   return load(URLS.bomChapter(bookId, chapter), (data) => {
-    const root = data && typeof data === 'object' && data.chapter && typeof data.chapter === 'object' ? data.chapter : data;
+    const root = data && typeof data === "object" && data.chapter && typeof data.chapter === "object" ? data.chapter : data;
     const raw = Array.isArray(root?.verses) ? root.verses : [];
     // Verse numbers come from the array position, so blanks are kept in place (not filtered out) until display.
     const verses = raw
       .map((item, index) => ({
         n: index + 1,
-        text: stripTags(typeof item === 'string' ? item : (pick(item, ['text', 'verse']) ?? '')),
-        notes: item && typeof item === 'object' ? noteStrings(item.footNotes).slice(0, 8) : [],
+        text: stripTags(typeof item === "string" ? item : (pick(item, ["text", "verse"]) ?? "")),
+        notes: item && typeof item === "object" ? noteStrings(item.footNotes).slice(0, 8) : [],
       }))
       .filter((v) => v.text);
-    if (!verses.length) throw new ApiError('That chapter came back empty.', { status: 404 });
-    const bookTitle = readableBookTitle(root.bookTitle) || readableBookTitle(root.book) || readableBookTitle(root.title) || bookId;
-    const chapterNumber = typeof root.number === 'string' || typeof root.number === 'number' ? root.number : chapter;
+    if (!verses.length) throw new ApiError("That chapter came back empty.", { status: 404 });
+    const bookTitle = pick(root, ["bookTitle", "book"]) ?? bookId;
     return {
-      title: `${bookTitle} ${chapterNumber}`,
-      translation: '',
-      summary: typeof root.summary === 'string' ? stripTags(root.summary) : '',
+      title: `${bookTitle} ${root.number ?? chapter}`,
+      translation: "",
+      summary: typeof root.summary === "string" ? stripTags(root.summary) : "",
       verses,
       notes: [],
     };
@@ -302,17 +291,17 @@ export async function searchBom(words) {
   const data = await cachedJson(URLS.bomSearch(words));
   const out = [];
   for (const item of asArray(data)) {
-    if (!item || typeof item !== 'object') continue;
-    const text = pick(item, ['text', 'verseText', 'content', 'snippet']);
+    if (!item || typeof item !== "object") continue;
+    const text = pick(item, ["text", "verseText", "content", "snippet"]);
     if (!text) continue;
-    let ref = pick(item, ['reference', 'ref', 'title', 'citation']);
+    let ref = pick(item, ["reference", "ref", "title", "citation"]);
     if (!ref) {
-      const book = pick(item, ['bookTitle', 'book']);
-      const chapter = pick(item, ['chapterNumber', 'chapter']);
-      const verse = pick(item, ['verseNumber', 'verse']);
-      if (book && chapter) ref = `${book} ${chapter}${verse ? `:${verse}` : ''}`;
+      const book = pick(item, ["bookTitle", "book"]);
+      const chapter = pick(item, ["chapterNumber", "chapter"]);
+      const verse = pick(item, ["verseNumber", "verse"]);
+      if (book && chapter) ref = `${book} ${chapter}${verse ? `:${verse}` : ""}`;
     }
-    out.push({ ref: ref ? String(ref) : '', text: stripTags(text) });
+    out.push({ ref: ref ? String(ref) : "", text: stripTags(text) });
   }
   return out;
 }
@@ -322,24 +311,24 @@ export async function searchBom(words) {
 // Quotes from the list, search and detail requests all end up in the same shape.
 // The list and search answers only have the philosopher's id. The detail request also has the name.
 export function normalizeQuote(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const text = pick(raw, ['quote', 'text']);
+  if (!raw || typeof raw !== "object") return null;
+  const text = pick(raw, ["quote", "text"]);
   if (!text) return null;
-  const person = raw.philosopher && typeof raw.philosopher === 'object' ? raw.philosopher : {};
+  const person = raw.philosopher && typeof raw.philosopher === "object" ? raw.philosopher : {};
   return {
     id: raw.id ?? null,
     text: String(text).trim(),
-    author: String(pick(person, ['name']) ?? pick(raw, ['author', 'philosopherName']) ?? '').trim(),
+    author: String(pick(person, ["name"]) ?? pick(raw, ["author", "philosopherName"]) ?? "").trim(),
     authorId: person.id ?? raw.philosopherID ?? null,
-    work: String(pick(raw, ['work']) ?? '').trim(),
-    year: formatYear(pick(raw, ['year'])),
+    work: String(pick(raw, ["work"]) ?? "").trim(),
+    year: formatYear(pick(raw, ["year"])),
   };
 }
 
 export function fetchQuotes() {
   return load(URLS.quotes(), (data) => {
     const quotes = asArray(data).map(normalizeQuote).filter(Boolean);
-    if (!quotes.length) throw new ApiError('The quotes list came back empty.');
+    if (!quotes.length) throw new ApiError("The quotes list came back empty.");
     return quotes;
   });
 }
@@ -354,7 +343,7 @@ export function fetchQuoteDetail(id) {
   return load(URLS.quote(id), (data) => {
     const raw = Array.isArray(data) ? data[0] : data;
     const quote = normalizeQuote(raw);
-    if (!quote) throw new ApiError('No detail was returned for that quote.', { status: 404 });
+    if (!quote) throw new ApiError("No detail was returned for that quote.", { status: 404 });
     return { ...quote, related: asArray(raw?.relatedQuotes).map(normalizeQuote).filter(Boolean) };
   });
 }
@@ -362,7 +351,7 @@ export function fetchQuoteDetail(id) {
 export function fetchPhilosophers() {
   return load(URLS.philosophers(), (data) => {
     const list = asArray(data);
-    if (!list.length) throw new ApiError('The philosophers list came back empty.');
+    if (!list.length) throw new ApiError("The philosophers list came back empty.");
     return list;
   });
 }
@@ -374,19 +363,19 @@ export function searchPhilosophers(keyword) {
 
 function readRecord(data, message) {
   const raw = Array.isArray(data) ? data[0] : data;
-  if (!raw || typeof raw !== 'object') throw new ApiError(message, { status: 404 });
+  if (!raw || typeof raw !== "object") throw new ApiError(message, { status: 404 });
   return raw;
 }
 
 // Full details: quotes, birthLocation, works and keyIdeas are included.
 export function fetchPhilosopher(id) {
-  return load(URLS.philosopher(id), (data) => readRecord(data, 'No profile was returned.'));
+  return load(URLS.philosopher(id), (data) => readRecord(data, "No profile was returned."));
 }
 
 export function fetchPhilosopherByName(name) {
-  return load(URLS.philosopherByName(name), (data) => readRecord(data, 'No profile was returned.'));
+  return load(URLS.philosopherByName(name), (data) => readRecord(data, "No profile was returned."));
 }
 
 export function fetchKeyIdea(id) {
-  return load(URLS.keyIdea(id), (data) => readRecord(data, 'No detail was returned.'));
+  return load(URLS.keyIdea(id), (data) => readRecord(data, "No detail was returned."));
 }
