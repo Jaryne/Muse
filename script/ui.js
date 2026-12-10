@@ -16,7 +16,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 const DEFAULT_TITLE = "Muse | Scripture & Philosophy";
-const VIEW_TITLES = { read: DEFAULT_TITLE, search: "Muse: search", saved: "Muse: saved" };
+const VIEW_TITLES = { read: DEFAULT_TITLE, search: "Muse | Search", saved: "Muse | Saved" };
 
 const reducedMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
@@ -643,53 +643,70 @@ function notePaperHtml(kind, pairing, themeId) {
 }
 
 let noteTimer = null;
-let waitTimer = null;
+let layoutTimer = null;
 
-// The cards change width while the middle column opens or closes. Their text waits (it is hidden
-// by the .is-resizing rule in the CSS) until they have almost finished, then fades back in.
-function holdCardText() {
+// On a big screen the note sits in the middle column, between the cards. On smaller screens it opens below them.
+const FADE_OUT = 200; // ms, a little longer than the fade-out in the stylesheet (.decks.is-changing)
+
+// The middle column opens and closes while the cards are faded out, then the cards fade back in.
+// Sliding the cards narrower made their text re-wrap on every frame, which looked like shaking.
+function changeLayout(change) {
   const cards = $("#cards");
-  cards.classList.add("is-resizing");
-  clearTimeout(waitTimer);
-  waitTimer = setTimeout(() => cards.classList.remove("is-resizing"), reducedMotion() ? 0 : 480);
+  clearTimeout(layoutTimer);
+  cards.classList.add("is-changing");
+  layoutTimer = setTimeout(() => {
+    layoutTimer = null;
+    change();
+    cards.classList.remove("is-changing");
+  }, FADE_OUT);
 }
 
 // Shows the note for whichever mode is on, or folds it away when there is none.
 export function renderModePanels({ pairing, themeId, mode }) {
   const box = $("#mode-panels");
+  const cards = $("#cards");
   const key = mode ? `${mode}:${pairing.id}` : "";
   if (box.dataset.key === key) return; // already showing this one
   box.dataset.key = key;
   clearTimeout(noteTimer);
+  const fades = isFitLayout() && !reducedMotion(); // big screens: the cards fade while the middle column changes
 
   if (!mode) {
-    // The note fades out while its column closes, then it is removed
-    if ($("#cards").classList.contains("has-note")) holdCardText();
-    $("#cards").classList.remove("has-note");
     const note = $(".note-paper", box);
-    if (note) note.classList.add("is-leaving");
-    noteTimer = setTimeout(() => {
-      box.innerHTML = "";
-    }, reducedMotion() ? 0 : 600);
+    if (!note && !cards.classList.contains("has-note") && !layoutTimer) return; // nothing is open
+    if (fades) {
+      changeLayout(() => {
+        cards.classList.remove("has-note");
+        box.innerHTML = "";
+      });
+    } else {
+      // stacked cards: the note fades while its row folds shut, then it is removed
+      cards.classList.remove("has-note");
+      if (note) note.classList.add("is-leaving");
+      noteTimer = setTimeout(() => {
+        box.innerHTML = "";
+      }, reducedMotion() ? 0 : 600);
+    }
     return;
   }
+
   const showNote = (swapped) => {
+    cards.classList.add("has-note");
     box.innerHTML = notePaperHtml(mode, pairing, themeId);
     if (swapped) $(".note-paper", box).classList.add("is-swapped");
     fitNote();
   };
-  const cards = $("#cards");
-  const wasOpen = cards.classList.contains("has-note");
-  if (!wasOpen) holdCardText();
-  cards.classList.add("has-note");
   const oldNote = $(".note-paper", box);
-  if (oldNote && wasOpen && !reducedMotion()) {
+  const wasOpen = cards.classList.contains("has-note") && !layoutTimer;
+  if (fades && !wasOpen) {
+    changeLayout(() => showNote(false));
+  } else if (oldNote && wasOpen && !reducedMotion()) {
     // compare to contrast (or the next pairing): the old note fades out, then the new one fades in
     oldNote.classList.add("is-leaving");
     noteTimer = setTimeout(() => showNote(true), 200);
-    return;
+  } else {
+    showNote(false);
   }
-  showNote(false);
 }
 
 /* ------------------------------------------------------------ connections */
@@ -702,21 +719,17 @@ export function openConnectionsDialog(author) {
   openDialog($("#connections-dialog"));
 }
 
-// The portrait fades in once it has loaded. If it cannot load, the photo is taken off the card.
+// The portrait fades in over the letter once it has loaded. If it cannot load, the letter stays.
 function watchPortrait(body) {
   const picture = $(".polaroid__img", body);
   if (!picture) return;
-  const dropPhoto = () => {
-    picture.closest(".polaroid").remove();
-    $(".file__grid", body).classList.add("file__grid--solo");
-  };
   if (picture.complete) {
     if (picture.naturalWidth > 0) picture.classList.add("is-loaded");
-    else dropPhoto();
+    else picture.remove();
     return;
   }
   picture.addEventListener("load", () => picture.classList.add("is-loaded"));
-  picture.addEventListener("error", dropPhoto);
+  picture.addEventListener("error", () => picture.remove());
 }
 
 // `status` is 'loading', 'ready' or 'none'.
@@ -921,14 +934,14 @@ export function renderSaved({ scripture, quotes, reflections, editingId, confirm
     <section class="saved-section" aria-labelledby="saved-scripture-title">
       <h2 id="saved-scripture-title">Scripture</h2>
       ${scripture.length
-      ? `<div class="result-list">${scripture.map(savedScriptureHtml).join("")}</div>`
-      : `<p class="empty">No saved passages yet.</p>`}
+        ? `<div class="result-list">${scripture.map(savedScriptureHtml).join("")}</div>`
+        : `<p class="empty">No saved passages yet.</p>`}
     </section>
     <section class="saved-section" aria-labelledby="saved-quotes-title">
       <h2 id="saved-quotes-title">Philosophy quotes</h2>
       ${quotes.length
-      ? `<div class="result-list">${quotes.map(savedQuoteHtml).join("")}</div>`
-      : `<p class="empty">No saved quotes yet.</p>`}
+        ? `<div class="result-list">${quotes.map(savedQuoteHtml).join("")}</div>`
+        : `<p class="empty">No saved quotes yet.</p>`}
     </section>
     <section class="saved-section" aria-labelledby="saved-reflections-title">
       <h2 id="saved-reflections-title">Reflections</h2>

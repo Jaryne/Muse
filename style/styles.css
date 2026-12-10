@@ -21,13 +21,6 @@
     14. Screen sizes
    ========================================================================== */
 
-/* The width of the middle column (where the compare / contrast note sits) can be animated */
-@property --mid {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 56px;
-}
-
 /* --------------------------------------------------------- 1. variables */
 
 :root {
@@ -854,12 +847,20 @@ body[data-view="saved"] .backdrop__disc {
    On small screens the middle moves below the cards. */
 .decks {
   --mid: 56px;
+  /* How wide one card is: the space the decks have (the window minus the room kept for the toolbar), minus the middle column, shared by two.
+     The card's padding and text sizes below follow it. */
+  --card-w: calc((min(100vw - 2 * (var(--edge) + 84px), 1180px) - var(--mid)) / 2);
   width: min(100%, 1180px);
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--mid) minmax(0, 1fr);
   grid-template-areas: "scripture note philosophy";
-  transition: --mid 0.6s var(--ease);
+  transition: opacity 0.4s ease;
+}
+/* The middle column opens and closes while the cards are faded out (see changeLayout in ui.js) */
+.decks.is-changing {
+  opacity: 0;
+  transition-duration: 0.18s;
 }
 .decks.has-note {
   --mid: var(--mid-open);
@@ -880,7 +881,6 @@ body[data-view="saved"] .backdrop__disc {
   position: relative;
   isolation: isolate;
   display: flex;
-  container-type: inline-size;
 }
 .deck::before,
 .deck::after {
@@ -907,10 +907,10 @@ body[data-view="saved"] .backdrop__disc {
   z-index: 3;
   flex: 1;
   min-width: 0;
-  min-height: max(300px, 62cqi);
+  min-height: max(300px, calc(var(--card-w) * 0.62));
   display: flex;
   flex-direction: column;
-  padding: clamp(22px, 6cqi, 34px);
+  padding: clamp(22px, calc(var(--card-w) * 0.06), 34px);
   border: 1px solid rgba(41, 40, 36, 0.12);
   border-radius: var(--r-l);
   background: var(--grain), var(--paper);
@@ -952,15 +952,6 @@ body[data-view="saved"] .backdrop__disc {
   display: flex;
   flex-direction: column;
   animation: content-in 0.24s ease backwards;
-  transition: opacity 0.35s ease;
-}
-/* While the cards change width (the middle column opens or closes) their text waits.
-   Otherwise it would re-wrap on every frame and look like it is shaking. */
-@media (min-width: 1280px) and (min-height: 640px) {
-  .decks.is-resizing .card__body {
-    opacity: 0;
-    transition-duration: 0.12s;
-  }
 }
 
 .card__head {
@@ -1006,7 +997,7 @@ body[data-view="saved"] .backdrop__disc {
 
 .card__title {
   margin: 0.15rem 0 0;
-  font: 400 clamp(1.9rem, 9cqi, 3rem)/1.04 var(--font-serif);
+  font: 400 clamp(1.9rem, calc(var(--card-w) * 0.09), 3rem)/1.04 var(--font-serif);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
@@ -1020,7 +1011,7 @@ body[data-view="saved"] .backdrop__disc {
   flex: 1;
   min-height: 0;
   margin: 1rem 0 0;
-  font: 500 clamp(1.1rem, 4.2cqi + 0.35rem, 1.45rem)/1.45 var(--font-serif);
+  font: 500 clamp(1.1rem, calc(var(--card-w) * 0.042 + 0.35rem), 1.45rem)/1.45 var(--font-serif);
 }
 
 .bookmark {
@@ -1911,17 +1902,24 @@ input[type="search"]::-webkit-search-cancel-button {
 /* ------------------------------------------- philosophical connections dossier */
 
 .dialog--dossier {
-  width: min(1080px, calc(100vw - 1rem));
-  max-height: min(94svh, 1000px);
-  background: var(--layer-back);
-  background-image: var(--grain);
-  background-blend-mode: soft-light;
-  transition: background-color 0.5s ease;
+  /* The window has no background of its own: it covers the screen and only the papers are drawn on it */
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.dialog--dossier::backdrop {
+  background: rgba(32, 30, 24, 0.74);
 }
 .dialog__head--float {
   position: absolute;
-  top: 12px;
-  right: 22px; /* clear of the scroll bar */
+  top: 14px;
+  right: max(22px, calc(50% - 530px)); /* in line with the papers, clear of the scroll bar */
   z-index: 5;
   padding: 0;
   border: 0;
@@ -1933,10 +1931,12 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .dossier {
-  --lift: clamp(26px, 4.2vw, 46px); /* how far the newspaper pages stick out above the file */
+  --lift: clamp(60px, 8vw, 110px); /* how far the first newspaper sticks out above the file */
   position: relative;
-  padding: calc(var(--lift) + 20px) clamp(12px, 3vw, 40px) clamp(28px, 4vw, 46px);
-  /* The tilted pages swing out sideways; they must never add a sideways scroll bar */
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: calc(var(--lift) + 34px) clamp(16px, 5vw, 72px) clamp(40px, 5vw, 72px);
+  /* The tilted papers swing out sideways; they must never add a sideways scroll bar */
   overflow-x: clip;
 }
 
@@ -1945,62 +1945,43 @@ input[type="search"]::-webkit-search-cancel-button {
   isolation: isolate;
 }
 
-/* Two old newspaper pages lie under the file, so only their edges show.
-   The back one has the name of the paper along the top, both have columns of print down the sides. */
+/* Pages of an old newspaper lie under the file, each turned a little, so only their edges show.
+   The first sticks out at the top and the left (with the name of the paper), the second at the right and the bottom.
+   Both are the same picture of a real front page. */
 .paper {
   position: absolute;
   z-index: -1;
-  overflow: hidden;
-  border-radius: 3px;
+  border-radius: 2px;
   background:
-    var(--grain),
-    radial-gradient(ellipse at 14% 22%, rgba(150, 106, 44, 0.22), transparent 42%),
-    radial-gradient(ellipse at 86% 78%, rgba(150, 106, 44, 0.18), transparent 46%),
-    linear-gradient(rgba(var(--accent-rgb) / 0.12), rgba(var(--accent-rgb) / 0.12)),
+    linear-gradient(rgba(var(--accent-rgb) / 0.14), rgba(var(--accent-rgb) / 0.14)),
+    url("../images/newspaper.jpg") center top / 100% auto no-repeat,
     #e2d6ba;
-  background-blend-mode: soft-light, normal, normal, normal, normal;
-  box-shadow: inset 0 0 46px rgba(122, 90, 40, 0.4), 0 10px 26px rgba(30, 24, 10, 0.3);
-  color: rgba(41, 40, 36, 0.8);
-}
-.paper::before,
-.paper::after {
-  content: "";
-  position: absolute;
-}
-.paper::after {
-  background: var(--print);
+  background-blend-mode: multiply, normal, normal;
+  box-shadow: inset 0 0 46px rgba(122, 90, 40, 0.4), 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 .paper--left {
-  --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='222' height='124' fill='%2329282a' fill-opacity='0.4'%3E%3Crect x='0.0' y='3.0' width='94.5' height='3.6' fill-opacity='0.62' /%3E%3Crect x='0.0' y='9.4' width='57.8' height='3.6' fill-opacity='0.62' /%3E%3Crect x='0.0' y='17.9' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='21.8' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='25.7' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='29.6' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='33.5' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='37.4' width='48.9' height='1.25' /%3E%3Crect x='0.0' y='44.4' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='48.3' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='52.2' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='56.1' width='50.1' height='1.25' /%3E%3Crect x='0.0' y='63.1' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='67.0' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='70.9' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='74.8' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='78.7' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='82.6' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='86.5' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='90.4' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='94.3' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='98.2' width='59.0' height='1.25' /%3E%3Crect x='0.0' y='105.3' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='109.2' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='113.1' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='117.0' width='105.0' height='1.25' /%3E%3Crect x='0.0' y='120.9' width='105.0' height='1.25' /%3E%3Crect x='111.0' y='0' width='0.7' height='124' fill-opacity='0.3' /%3E%3Crect x='117.0' y='3.0' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='6.9' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='10.8' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='14.7' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='18.6' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='22.5' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='26.4' width='71.2' height='1.25' /%3E%3Crect x='117.0' y='33.4' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='37.3' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='41.2' width='61.3' height='1.25' /%3E%3Crect x='117.0' y='48.2' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='52.1' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='56.0' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='59.9' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='63.8' width='52.3' height='1.25' /%3E%3Crect x='117.0' y='70.9' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='74.8' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='78.7' width='33.4' height='1.25' /%3E%3Crect x='117.0' y='85.7' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='89.6' width='48.5' height='1.25' /%3E%3Crect x='117.0' y='96.6' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='100.5' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='104.4' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='108.3' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='112.2' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='116.1' width='105.0' height='1.25' /%3E%3Crect x='117.0' y='120.0' width='105.0' height='1.25' /%3E%3C/svg%3E");
-  inset: calc(var(--lift) * -1) -20px -20px;
-  transform: rotate(-1.7deg) translate(-3px, 2px);
-}
-.paper--left::before {
-  content: "The Muse Gazette";
-  top: 8px;
-  left: 24px;
-  right: 24px;
-  padding-bottom: 5px;
-  border-bottom: 3px double rgba(41, 40, 36, 0.55);
-  text-align: center;
-  font: 700 clamp(0.95rem, 0.5rem + 1.1vw, 1.3rem)/1 var(--font-serif);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.paper--left::after {
-  inset: calc(var(--lift) + 2px) 6px 6px;
-  background-size: 222px 124px;
+  top: calc(var(--lift) * -1);
+  left: -4%;
+  width: 82%;
+  aspect-ratio: 2 / 3;
+  transform: rotate(-2.4deg);
 }
 .paper--right {
-  --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='246' height='112' fill='%2329282a' fill-opacity='0.4'%3E%3Crect x='0.0' y='3.0' width='66.6' height='3.6' fill-opacity='0.62' /%3E%3Crect x='0.0' y='9.4' width='40.7' height='3.6' fill-opacity='0.62' /%3E%3Crect x='0.0' y='17.9' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='21.6' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='25.3' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='29.0' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='32.7' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='36.4' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='40.1' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='43.8' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='47.5' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='51.2' width='48.1' height='1.25' /%3E%3Crect x='0.0' y='57.9' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='61.6' width='30.7' height='1.25' /%3E%3Crect x='0.0' y='68.2' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='71.9' width='31.3' height='1.25' /%3E%3Crect x='0.0' y='78.6' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='82.3' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='86.0' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='89.7' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='93.4' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='97.1' width='42.4' height='1.25' /%3E%3Crect x='0.0' y='103.7' width='74.0' height='1.25' /%3E%3Crect x='0.0' y='107.4' width='74.0' height='1.25' /%3E%3Crect x='80.0' y='0' width='0.7' height='112' fill-opacity='0.3' /%3E%3Crect x='86.0' y='3.0' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='6.7' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='10.4' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='14.1' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='17.8' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='21.5' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='25.2' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='28.9' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='32.6' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='36.3' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='40.0' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='43.7' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='47.4' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='51.1' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='54.8' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='58.5' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='62.2' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='65.9' width='46.3' height='1.25' /%3E%3Crect x='86.0' y='72.6' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='76.3' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='80.0' width='49.5' height='1.25' /%3E%3Crect x='86.0' y='86.6' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='90.3' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='94.0' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='97.7' width='49.2' height='1.25' /%3E%3Crect x='86.0' y='104.4' width='74.0' height='1.25' /%3E%3Crect x='86.0' y='108.1' width='74.0' height='1.25' /%3E%3Crect x='166.0' y='0' width='0.7' height='112' fill-opacity='0.3' /%3E%3Crect x='172.0' y='3.0' width='66.6' height='3.6' fill-opacity='0.62' /%3E%3Crect x='172.0' y='9.4' width='40.7' height='3.6' fill-opacity='0.62' /%3E%3Crect x='172.0' y='17.9' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='21.6' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='25.3' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='29.0' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='32.7' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='36.4' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='40.1' width='50.4' height='1.25' /%3E%3Crect x='172.0' y='46.8' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='50.5' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='54.2' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='57.9' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='61.6' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='65.3' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='69.0' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='72.7' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='76.4' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='80.1' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='83.8' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='87.5' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='91.2' width='37.2' height='1.25' /%3E%3Crect x='172.0' y='97.8' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='101.5' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='105.2' width='74.0' height='1.25' /%3E%3Crect x='172.0' y='108.9' width='20.4' height='1.25' /%3E%3C/svg%3E");
-  inset: -8px -20px -20px;
-  transform: rotate(1.4deg) translate(4px, 3px);
-  background-color: #e8dec6;
+  bottom: -34px;
+  right: -4%;
+  width: 78%;
+  aspect-ratio: 2 / 3;
+  transform: rotate(1.8deg);
 }
-.paper--right::after {
-  inset: 10px 6px 6px;
-  background-size: 246px 112px;
+/* A plain sheet peeks out at the top right, next to the newspaper */
+.paper--back {
+  top: -36px;
+  right: -3%;
+  width: 52%;
+  height: 240px;
+  background: var(--grain), linear-gradient(rgba(var(--accent-rgb) / 0.1), rgba(var(--accent-rgb) / 0.1)), #dccfae;
+  background-blend-mode: soft-light, normal, normal;
+  transform: rotate(3.4deg);
 }
 
 .file {
@@ -2009,10 +1990,10 @@ input[type="search"]::-webkit-search-cancel-button {
   --col-gap: clamp(24px, 5vw, 60px);
   position: relative;
   padding: clamp(22px, 4vw, 48px);
-  border-radius: var(--r-m);
+  border-radius: 4px;
   background: var(--grain), var(--paper);
   background-blend-mode: soft-light, normal;
-  box-shadow: 0 18px 40px rgba(30, 24, 10, 0.3);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
 }
 
 .file__head {
@@ -2326,7 +2307,7 @@ input[type="search"]::-webkit-search-cancel-button {
   background: var(--accent-strong);
 }
 
-/* The polaroid holds the philosopher's portrait from the API */
+/* The polaroid: the first letter of the name, with the portrait from the API fading in over it */
 .polaroid {
   position: relative;
   width: min(100%, 300px);
@@ -2351,6 +2332,8 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .polaroid__photo {
   position: relative;
+  display: grid;
+  place-items: center;
   aspect-ratio: 3 / 4;
   overflow: hidden;
   background: linear-gradient(160deg, var(--wash), var(--disc));
@@ -2362,6 +2345,11 @@ input[type="search"]::-webkit-search-cancel-button {
   height: 70%;
   border-radius: 50%;
   background: rgba(var(--accent-rgb) / 0.3);
+}
+.polaroid__initial {
+  position: relative;
+  font: 500 7.5rem/1 var(--font-serif);
+  color: var(--accent-strong);
 }
 .polaroid__img {
   position: absolute;
@@ -2520,10 +2508,10 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 @media (max-width: 639px) {
   .paper--left {
-    transform: rotate(-1deg) translate(-2px, 2px);
+    transform: rotate(-1.4deg);
   }
   .paper--right {
-    transform: rotate(0.9deg) translate(2px, 2px);
+    transform: rotate(1.2deg);
   }
   .polaroid {
     width: min(64%, 200px);
@@ -2542,17 +2530,6 @@ input[type="search"]::-webkit-search-cancel-button {
     grid-template-columns: 1.4rem minmax(4.6rem, auto) 1fr 1.6rem;
     gap: 0.5rem;
   }
-}
-
-/* A philosopher with no picture: the card has no photo and the text uses the whole width */
-.file__grid--solo {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "id"
-    "quote";
-}
-.file__grid--solo .file__quote {
-  max-width: 44rem;
 }
 
 /* ------------------------------------------------ 12. footer and toast */
@@ -2643,13 +2620,11 @@ input[type="search"]::-webkit-search-cancel-button {
 @keyframes note-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
   }
 }
 @keyframes note-out {
   to {
     opacity: 0;
-    transform: translateY(-8px);
   }
 }
 @keyframes note-fade {
@@ -2780,8 +2755,11 @@ input[type="search"]::-webkit-search-cancel-button {
   .stage.is-dealing .deck::after {
     animation: fan-mid 0.8s 0.1s var(--ease) both;
   }
-  .note-paper {
-    animation: note-in 0.5s 0.25s var(--ease) both;
+  /* Between the cards the note fades in with them. Under the cards it fades in after its row has opened. */
+  @media (max-width: 1279px), (max-height: 639px) {
+    .note-paper {
+      animation: note-in 0.4s 0.25s ease both;
+    }
   }
   .note-paper.is-leaving {
     animation: note-out 0.2s ease both;
@@ -2832,8 +2810,7 @@ input[type="search"]::-webkit-search-cancel-button {
   .quote-text {
     overflow-y: auto;
   }
-  /* The note fills the middle column. Its width is fixed (the open width) so the text
-     does not re-wrap while the column is still growing. */
+  /* The note fills the middle column */
   .mid__clip {
     position: absolute;
     top: 0;
@@ -2891,6 +2868,7 @@ input[type="search"]::-webkit-search-cancel-button {
       "scripture philosophy"
       "note note";
     column-gap: 56px;
+    --card-w: calc((min(100vw - 2 * (var(--edge) + 84px), 1180px) - 56px) / 2);
   }
   /* The note row opens and closes smoothly by growing from 0 to its own height */
   .mid {
@@ -2933,7 +2911,7 @@ input[type="search"]::-webkit-search-cancel-button {
     justify-self: center;
   }
 
-  /* The menu drops down from the header, one link after another */
+  /* The menu drops down from the header */
   .main-nav {
     position: absolute;
     top: 100%;
@@ -2965,23 +2943,6 @@ input[type="search"]::-webkit-search-cancel-button {
     min-height: 50px;
     padding: 0 1.6rem;
     font-size: 1.25rem;
-    transform: translateY(-24px);
-    transition: transform 0.4s var(--ease), box-shadow var(--fade), color var(--fade);
-  }
-  .site-header.is-menu-open .nav-btn {
-    transform: none;
-  }
-  .site-header.is-menu-open .nav-btn:nth-child(1) {
-    transition-delay: 0.1s;
-  }
-  .site-header.is-menu-open .nav-btn:nth-child(2) {
-    transition-delay: 0.16s;
-  }
-  .site-header.is-menu-open .nav-btn:nth-child(3) {
-    transition-delay: 0.22s;
-  }
-  .site-header.is-menu-open .nav-btn:nth-child(4) {
-    transition-delay: 0.28s;
   }
 
   /* The cards stack, with room between them for the sheets behind */
@@ -2996,6 +2957,7 @@ input[type="search"]::-webkit-search-cancel-button {
       "note";
     max-width: 640px;
     margin-top: 38px;
+    --card-w: min(100vw - 2 * var(--gutter), 640px);
   }
   #deck-philosophy {
     margin-top: 56px;

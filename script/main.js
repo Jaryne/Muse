@@ -770,10 +770,12 @@ function bindEvents() {
     if (document.visibilityState === "hidden") keepDraft();
   });
 
-  // Clicking the dimmed backdrop closes a dialog.
+  // Clicking the dimmed backdrop closes a dialog. The connections window has no panel of its own,
+  // so a click on the empty space around its papers counts as the backdrop too.
   for (const dialog of document.querySelectorAll("dialog")) {
     dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) ui.closeDialog(dialog);
+      const emptySpace = event.target.matches(".dialog--dossier .dialog__body, .dossier, .file-wrap");
+      if (event.target === dialog || emptySpace) ui.closeDialog(dialog);
     });
   }
 }

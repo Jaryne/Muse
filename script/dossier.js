@@ -17,9 +17,10 @@ const CLIP_TILTS = [-1.4, 1.1, -0.7, 1.6, -1.1, 0.8];
 const MAX_SLOTS = 6;
 const MAX_IDEAS = 4;
 
-// Two old newspaper pages lie under the file. They only decorate, so screen readers skip them.
-// What is printed on them comes from the CSS (.paper).
+// Two pages of an old newspaper and a plain sheet lie under the file. They only decorate, so screen readers skip them.
+// The newspaper is a picture (images/newspaper.jpg), set as their background in the CSS (.paper).
 export const PAPERS = `
+        <div class="paper paper--back" aria-hidden="true"></div>
         <div class="paper paper--left" aria-hidden="true"></div>
         <div class="paper paper--right" aria-hidden="true"></div>`;
 
@@ -72,16 +73,16 @@ function statsHtml(rows) {
   return `
     <div class="stats" role="list" aria-label="At a glance">
       ${rows
-      .map(
-        (row) => `
+        .map(
+          (row) => `
         <div class="stat" role="listitem">
           ${icon(row.icon)}
           <span class="stat__label">${esc(row.label)}</span>
           <span class="stat__bar" aria-hidden="true"><i style="--w:${row.pct}%"></i></span>
           <span class="stat__n">${row.n}</span>
         </div>`,
-      )
-      .join("")}
+        )
+        .join("")}
     </div>`;
 }
 
@@ -131,12 +132,12 @@ function linkedHtml(linked) {
       <h4 class="links-title">Linked philosophers</h4>
       <div class="chips">
         ${linked
-      .map((person) => {
-        const label = linkLabel(person.note);
-        const aria = person.note ? `${person.name} (${person.note.toLowerCase()})` : person.name;
-        return `<button type="button" class="chip" data-action="open-author" data-author-name="${esc(person.name)}" data-author-id="${esc(person.id ?? "")}" aria-label="${esc(aria)}"><span>${esc(person.name)}</span><small>${esc(label)}</small></button>`;
-      })
-      .join("")}
+          .map((person) => {
+            const label = linkLabel(person.note);
+            const aria = person.note ? `${person.name} (${person.note.toLowerCase()})` : person.name;
+            return `<button type="button" class="chip" data-action="open-author" data-author-name="${esc(person.name)}" data-author-id="${esc(person.id ?? "")}" aria-label="${esc(aria)}"><span>${esc(person.name)}</span><small>${esc(label)}</small></button>`;
+          })
+          .join("")}
       </div>
     </div>`;
 }
@@ -176,14 +177,16 @@ export function dossierHtml({ quote, data, themeName = "" }) {
   const cite = quoteDetails(quote);
   const lifeLine = profile?.lifespan || "";
 
-  // The photo is the picture the API gives for this philosopher. Without one, the card simply has no photo.
-  const polaroid = profile?.portrait
-    ? `
-            <figure class="polaroid file__photo">
-              <div class="polaroid__photo"><img class="polaroid__img" src="${esc(profile.portrait)}" width="600" height="800" alt="Portrait of ${esc(name)}"></div>
-              ${lifeLine ? `<figcaption>${esc(lifeLine)}</figcaption>` : ""}
-            </figure>`
+  // The polaroid shows the first letter of the name. If the API has a portrait, it fades in over the letter.
+  const initial = [...name.trim()][0] ?? "?";
+  const photo = profile?.portrait
+    ? `<img class="polaroid__img" src="${esc(profile.portrait)}" width="600" height="800" alt="Portrait of ${esc(name)}">`
     : "";
+  const polaroid = `
+            <figure class="polaroid file__photo">
+              <div class="polaroid__photo"><span class="polaroid__initial" aria-hidden="true">${esc(initial.toUpperCase())}</span>${photo}</div>
+              ${lifeLine ? `<figcaption>${esc(lifeLine)}</figcaption>` : ""}
+            </figure>`;
 
   const tip = data.linked.length
     ? `<p class="tape-tip">Choose a name to read that philosopher's profile.</p>`
@@ -199,7 +202,7 @@ export function dossierHtml({ quote, data, themeName = "" }) {
             <p class="file__ghost" aria-hidden="true">Dossier</p>
             ${icon("hub-outline")}<p class="file__title">Philosophical connections</p>
           </header>
-          <div class="file__grid${polaroid ? "" : " file__grid--solo"}">
+          <div class="file__grid">
             <div class="file__id">
               ${themeName ? `<p class="ticket">${esc(themeName)}</p>` : ""}
               <p class="file__kicker">${esc(kicker)}</p>
