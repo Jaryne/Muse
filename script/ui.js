@@ -15,7 +15,7 @@ import { esc, formatDate, icon, truncate } from "./util.js";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const DEFAULT_TITLE = "Muse: scripture and philosophy, side by side";
+const DEFAULT_TITLE = "Muse| Scripture & Philosophy";
 const VIEW_TITLES = { read: DEFAULT_TITLE, search: "Muse: search", saved: "Muse: saved" };
 
 const reducedMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
