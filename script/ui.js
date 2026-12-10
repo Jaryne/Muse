@@ -921,14 +921,14 @@ export function renderSaved({ scripture, quotes, reflections, editingId, confirm
     <section class="saved-section" aria-labelledby="saved-scripture-title">
       <h2 id="saved-scripture-title">Scripture</h2>
       ${scripture.length
-        ? `<div class="result-list">${scripture.map(savedScriptureHtml).join("")}</div>`
-        : `<p class="empty">No saved passages yet.</p>`}
+      ? `<div class="result-list">${scripture.map(savedScriptureHtml).join("")}</div>`
+      : `<p class="empty">No saved passages yet.</p>`}
     </section>
     <section class="saved-section" aria-labelledby="saved-quotes-title">
       <h2 id="saved-quotes-title">Philosophy quotes</h2>
       ${quotes.length
-        ? `<div class="result-list">${quotes.map(savedQuoteHtml).join("")}</div>`
-        : `<p class="empty">No saved quotes yet.</p>`}
+      ? `<div class="result-list">${quotes.map(savedQuoteHtml).join("")}</div>`
+      : `<p class="empty">No saved quotes yet.</p>`}
     </section>
     <section class="saved-section" aria-labelledby="saved-reflections-title">
       <h2 id="saved-reflections-title">Reflections</h2>

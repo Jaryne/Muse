@@ -72,16 +72,16 @@ function statsHtml(rows) {
   return `
     <div class="stats" role="list" aria-label="At a glance">
       ${rows
-        .map(
-          (row) => `
+      .map(
+        (row) => `
         <div class="stat" role="listitem">
           ${icon(row.icon)}
           <span class="stat__label">${esc(row.label)}</span>
           <span class="stat__bar" aria-hidden="true"><i style="--w:${row.pct}%"></i></span>
           <span class="stat__n">${row.n}</span>
         </div>`,
-        )
-        .join("")}
+      )
+      .join("")}
     </div>`;
 }
 
@@ -131,12 +131,12 @@ function linkedHtml(linked) {
       <h4 class="links-title">Linked philosophers</h4>
       <div class="chips">
         ${linked
-          .map((person) => {
-            const label = linkLabel(person.note);
-            const aria = person.note ? `${person.name} (${person.note.toLowerCase()})` : person.name;
-            return `<button type="button" class="chip" data-action="open-author" data-author-name="${esc(person.name)}" data-author-id="${esc(person.id ?? "")}" aria-label="${esc(aria)}"><span>${esc(person.name)}</span><small>${esc(label)}</small></button>`;
-          })
-          .join("")}
+      .map((person) => {
+        const label = linkLabel(person.note);
+        const aria = person.note ? `${person.name} (${person.note.toLowerCase()})` : person.name;
+        return `<button type="button" class="chip" data-action="open-author" data-author-name="${esc(person.name)}" data-author-id="${esc(person.id ?? "")}" aria-label="${esc(aria)}"><span>${esc(person.name)}</span><small>${esc(label)}</small></button>`;
+      })
+      .join("")}
       </div>
     </div>`;
 }
