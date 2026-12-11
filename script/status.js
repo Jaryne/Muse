@@ -138,7 +138,7 @@ function hostOf(url) {
 }
 
 // Runs every check at once. `onResult` is called as each one finishes. Resolves to all results, in list order.
-export async function runChecks(onResult = () => {}, checks = CHECKS) {
+export async function runChecks(onResult = () => { }, checks = CHECKS) {
   return Promise.all(
     checks.map(async (check) => {
       const url = check.url();

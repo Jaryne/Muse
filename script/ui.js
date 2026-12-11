@@ -711,15 +711,16 @@ export function renderModePanels({ pairing, themeId, mode }) {
 
 /* ------------------------------------------------------------ connections */
 
-const dossierNote = (inner) => `<div class="dossier"><div class="file-wrap">${PAPERS}<div class="file file--note">${inner}</div></div></div>`;
+const dossierNote = (inner) => `<div class="dossier dossier--note"><div class="file-wrap">${PAPERS}<div class="file file--note">${inner}</div></div></div>`;
 
 export function openConnectionsDialog(author) {
   $("#connections-title").textContent = author ? `Philosophical connections: ${author}` : "Philosophical connections";
   $("#connections-body").innerHTML = dossierNote(`<p class="skeleton">Gathering the file…</p>`);
   openDialog($("#connections-dialog"));
+  fitDossier();
 }
 
-// The portrait fades in over the letter once it has loaded. If it cannot load, the letter stays.
+// The portrait fades in over the letter once it has loaded. If it cant load, the letter will stay.
 function watchPortrait(body) {
   const picture = $(".polaroid__img", body);
   if (!picture) return;
@@ -732,11 +733,63 @@ function watchPortrait(body) {
   picture.addEventListener("error", () => picture.remove());
 }
 
+// On a wide window the file is laid out in columns at a fixed size (see "The philosopher file on wide screens" in the stylesheet) and then shrunk with the CSS zoom property just enough to fit the window, so all of it shows at once.
+// The zoom is only worked out when the file opens or the window is resized. If someone zooms the page in
+// afterwards, it stays as it is, so the small print can be read by zooming in.
+const wideFile = window.matchMedia("(min-width: 960px) and (orientation: landscape)");
+const SMALLEST_FILE = 0.5; // below this the file is left to scroll
+const FILE_COLUMNS = [4, 5, 6, 3]; // the numbers of columns to try, in this order
+let pageRatio = window.devicePixelRatio;
+
+function fitDossier() {
+  const dialog = $("#connections-dialog");
+  const body = $("#connections-body");
+  const dossier = $(".dossier", body);
+  if (!dialog.open || !dossier) return;
+  dossier.style.zoom = "";
+  dossier.style.removeProperty("--columns");
+  dialog.style.removeProperty("--close-right");
+  if (!wideFile.matches) return;
+
+  // How much of its natural size the file can keep and still fit in the window for each number of columns.
+  // The first number of columns that fits at full size wins. If none does, the one that keeps the most win.
+  const fitsWith = (columns) => {
+    dossier.style.setProperty("--columns", columns);
+    return Math.min(1, body.offsetWidth / dossier.offsetWidth, body.offsetHeight / dossier.offsetHeight);
+  };
+  let columns = FILE_COLUMNS[0];
+  let fits = 0;
+  for (const tryColumns of FILE_COLUMNS) {
+    const tryFits = fitsWith(tryColumns);
+    if (tryFits > fits) {
+      columns = tryColumns;
+      fits = tryFits;
+    }
+    if (tryFits === 1) break;
+  }
+  dossier.style.setProperty("--columns", columns);
+  const zoom = Math.max(SMALLEST_FILE, Math.floor(fits * 100) / 100);
+  dossier.style.zoom = zoom;
+
+  // the close button sits at the top right corner of the papers
+  const gap = (body.offsetWidth - dossier.offsetWidth * zoom) / 2;
+  dialog.style.setProperty("--close-right", `${Math.max(18, gap + 60 * zoom)}px`);
+}
+
+window.addEventListener("resize", () => {
+  // Zooming the page changes the pixel ratio and resizing the window does not
+  const zoomed = window.devicePixelRatio !== pageRatio;
+  pageRatio = window.devicePixelRatio;
+  if (!zoomed) fitDossier();
+});
+wideFile.addEventListener("change", fitDossier);
+
 // `status` is 'loading', 'ready' or 'none'.
 export function renderConnections(status, { quote = null, data = null, themeName = "" } = {}) {
   const body = $("#connections-body");
   if (status === "loading") {
     body.innerHTML = dossierNote(`<p class="skeleton">Gathering the file…</p>`);
+    fitDossier();
     return;
   }
   if (status === "ready" && quote && hasDossierContent(data)) {
@@ -746,6 +799,8 @@ export function renderConnections(status, { quote = null, data = null, themeName
     body.innerHTML = dossierNote(`<p class="fine">No connections found for this quote.</p>`);
   }
   body.scrollTop = 0;
+  fitDossier();
+  if (document.fonts) document.fonts.ready.then(fitDossier);
 }
 
 /* ------------------------------------------------------------ reflections */
@@ -934,14 +989,14 @@ export function renderSaved({ scripture, quotes, reflections, editingId, confirm
     <section class="saved-section" aria-labelledby="saved-scripture-title">
       <h2 id="saved-scripture-title">Scripture</h2>
       ${scripture.length
-        ? `<div class="result-list">${scripture.map(savedScriptureHtml).join("")}</div>`
-        : `<p class="empty">No saved passages yet.</p>`}
+      ? `<div class="result-list">${scripture.map(savedScriptureHtml).join("")}</div>`
+      : `<p class="empty">No saved passages yet.</p>`}
     </section>
     <section class="saved-section" aria-labelledby="saved-quotes-title">
       <h2 id="saved-quotes-title">Philosophy quotes</h2>
       ${quotes.length
-        ? `<div class="result-list">${quotes.map(savedQuoteHtml).join("")}</div>`
-        : `<p class="empty">No saved quotes yet.</p>`}
+      ? `<div class="result-list">${quotes.map(savedQuoteHtml).join("")}</div>`
+      : `<p class="empty">No saved quotes yet.</p>`}
     </section>
     <section class="saved-section" aria-labelledby="saved-reflections-title">
       <h2 id="saved-reflections-title">Reflections</h2>

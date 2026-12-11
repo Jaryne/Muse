@@ -17,3 +17,7 @@ Finishing up for submission.
 Dec. 10, 2026
 Still fixing.
 Fixed color contrast.
+
+Dec. 11, 2026
+Customized the author modal. Cleared W3C.
+Submitted.

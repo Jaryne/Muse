@@ -8,9 +8,7 @@ import { loadAuthorProfile } from "./authors.js";
 import { hasDossierContent } from "./dossier.js";
 import { PAIRINGS, THEMES, getTheme } from "./data/pairings.js";
 import { getConnections, getQuoteForPairing } from "./philosophy.js";
-import { searchAll } from "./search.js";
 import { findPairing, getChapter, getPassage, getThemePairings } from "./scripture.js";
-import { CHECKS, formatReport, runChecks } from "./status.js";
 import * as storage from "./storage.js";
 import * as ui from "./ui.js";
 import { randomItem } from "./util.js";
@@ -316,8 +314,10 @@ async function openConnections() {
 
 /* -------------------------------------------------------- data status */
 
+// The status checks are only needed when the status window opens, so their file is loaded then
 async function runStatus() {
   if (state.status.running) return;
+  const { CHECKS, runChecks } = await import("./status.js");
   const token = ++state.tokens.status;
   const results = new Map();
   state.status = { running: true, results };
@@ -338,6 +338,7 @@ function openStatus() {
 }
 
 async function copyStatus() {
+  const { CHECKS, formatReport } = await import("./status.js");
   const done = CHECKS.map((check) => state.status.results.get(check.id)).filter(Boolean);
   const text = formatReport(done, { origin: window.location.origin, userAgent: window.navigator.userAgent });
   try {
@@ -522,6 +523,8 @@ async function handleSearch(event) {
   ui.renderSearchLoading(query);
   let outcome;
   try {
+    // The search code is only loaded the first time somebody searches
+    const { searchAll } = await import("./search.js");
     outcome = await searchAll(query, sources);
   } catch {
     outcome = { query, results: [], notes: ["Something went wrong while searching."] };

@@ -3,7 +3,7 @@
 // of their life, their works, linked thinkers and a few more quotes.
 // Everything comes from the Philosophers API data that getConnections() collected. Nothing is made up:
 // a part with no data is left out, the bars are plain counts (the number is written next to each bar),
-// and the portrait is the picture the API gives for that philosopher (the card has no photo if there is none).
+// and the polaroid shows the picture the API gives for that philosopher (the first letter of the name if there is none).
 // These functions only take data and return HTML, so they never touch the page.
 
 import { quoteDetails } from "./philosophy.js";
@@ -73,16 +73,16 @@ function statsHtml(rows) {
   return `
     <div class="stats" role="list" aria-label="At a glance">
       ${rows
-        .map(
-          (row) => `
+      .map(
+        (row) => `
         <div class="stat" role="listitem">
           ${icon(row.icon)}
           <span class="stat__label">${esc(row.label)}</span>
           <span class="stat__bar" aria-hidden="true"><i style="--w:${row.pct}%"></i></span>
           <span class="stat__n">${row.n}</span>
         </div>`,
-        )
-        .join("")}
+      )
+      .join("")}
     </div>`;
 }
 
@@ -132,12 +132,12 @@ function linkedHtml(linked) {
       <h4 class="links-title">Linked philosophers</h4>
       <div class="chips">
         ${linked
-          .map((person) => {
-            const label = linkLabel(person.note);
-            const aria = person.note ? `${person.name} (${person.note.toLowerCase()})` : person.name;
-            return `<button type="button" class="chip" data-action="open-author" data-author-name="${esc(person.name)}" data-author-id="${esc(person.id ?? "")}" aria-label="${esc(aria)}"><span>${esc(person.name)}</span><small>${esc(label)}</small></button>`;
-          })
-          .join("")}
+      .map((person) => {
+        const label = linkLabel(person.note);
+        const aria = person.note ? `${person.name} (${person.note.toLowerCase()})` : person.name;
+        return `<button type="button" class="chip" data-action="open-author" data-author-name="${esc(person.name)}" data-author-id="${esc(person.id ?? "")}" aria-label="${esc(aria)}"><span>${esc(person.name)}</span><small>${esc(label)}</small></button>`;
+      })
+      .join("")}
       </div>
     </div>`;
 }
@@ -209,13 +209,13 @@ export function dossierHtml({ quote, data, themeName = "" }) {
               <h3 class="file__name" id="file-name">${esc(name)}</h3>
               ${about ? `<p class="file__about">${esc(about)}</p>` : ""}
             </div>
-            ${polaroid}
             <blockquote class="file__quote">
               ${icon("format-quote-open", "q-open")}
               <p>${esc(quote.text)}</p>
               ${cite ? `<footer class="file__cite">${esc(cite)}</footer>` : ""}
               ${icon("format-quote-close", "q-close")}
             </blockquote>
+            ${polaroid}
           </div>
           ${facts ? `<div class="file__facts">${facts}</div>` : ""}
           ${worksHtml(data.works)}
